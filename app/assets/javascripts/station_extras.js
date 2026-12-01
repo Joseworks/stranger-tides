@@ -228,11 +228,13 @@
   window.StationExtras = {
     products,
     reset() {
+      window.CanadianProducts?.reset();
       epoch++; requests.forEach(r => r.controller.abort()); requests.clear(); results.clear(); state = null;
       charts.forEach(c => c.destroy()); charts.clear();
       ['planning-charts', 'station-context', 'nearby-buoys'].forEach(id => byId(id)?.replaceChildren());
     },
     update(value) {
+      if (value.selected.provider === 'chs') {window.CanadianProducts.update(value); return;}
       if (value.selected.provider === 'environment_agency') return;
       state = value;
       const id = encodeURIComponent(state.selected.station_id), units = state.report.units, hours = state.report.hours, revision = state.revision;

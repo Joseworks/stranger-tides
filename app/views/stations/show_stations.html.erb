@@ -1,7 +1,7 @@
 <header id="header">
   <div class="brand-row"><a href="<%= root_path(locale: I18n.locale) %>" class="brand"><svg class="brand-wave" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 8C9 0 16 0 23 7S36 14 42 6M2 20C9 12 16 12 23 19S36 26 42 18"/></svg>Stranger Tides</a>
   <label class="language-control"><span class="sr-only"><%= ui("Language") %></span><%= image_tag({ en: 'flag_gb.svg', es: 'flag_es.svg', fr: 'flag_fr.svg', de: 'flag_de.svg' }.fetch(I18n.locale), class: 'language-flag', alt: '', 'aria-hidden': true) %><select id="language-select" aria-label="<%= ui("Language") %>"><%= options_for_select([['English','en'],['Español','es'],['Français','fr'],['Deutsch','de']], I18n.locale.to_s) %></select></label></div>
-  <p class="header-caption"><%= ui("Explore NOAA water levels, tide predictions and station conditions through an interactive map.") %></p>
+  <p class="header-caption"><%= ui("Explore water levels, tide predictions and station conditions through an interactive map.") %></p>
   <p class="header-credit"><%= ui("A Ruby on Rails demonstration by") %> <a href="https://www.joseworks.org" target="_blank" rel="noopener noreferrer">JoseWorks Technologies LLC</a>.</p>
 </header>
 <main id="station-explorer">
@@ -13,7 +13,7 @@
   <section id="station-filters" class="discovery drawer" aria-label="<%= ui("Station filters") %>" hidden>
     <div class="drawer-heading"><h2><%= ui("Filter stations") %></h2><button type="button" data-close-drawer aria-label="<%= ui("Close filters") %>">×</button></div>
     <label for="station-network"><%= ui("Station network") %></label>
-    <select id="station-network"><option value="noaa"><%= ui("United States — NOAA") %></option><option value="uk"><%= ui("United Kingdom — Environment Agency") %></option><option value="all"><%= ui("Both networks") %></option></select>
+    <select id="station-network"><option value="noaa"><%= ui("United States — NOAA") %></option><option value="uk"><%= ui("United Kingdom — Environment Agency") %></option><% if ENV["STRANGER_TIDES_CANADA_ENABLED"] == "1" %><option value="canada"><%= ui("Canada — Canadian Hydrographic Service") %></option><% end %><option value="all"><%= ui(ENV["STRANGER_TIDES_CANADA_ENABLED"] == "1" ? "All networks" : "Both networks") %></option></select>
     <label for="station-layer"><%= ui("Show stations") %></label>
     <select id="station-layer">
       <option value="waterlevels"><%= ui("Active water-level stations") %></option>
@@ -51,6 +51,9 @@
     <div class="map-messages"><p id="map-status" class="muted" role="status"><%= ui("Loading map. You can also use the station list.") %></p><p id="catalog-alert" role="status" hidden></p></div>
     <div id="full_map" data-marker-icon="<%= asset_path('orange_marker.svg') %>"
          data-extra-marker-icon="<%= asset_path('purple_marker.svg') %>"
+         data-canada-enabled="<%= ENV['STRANGER_TIDES_CANADA_ENABLED'] == '1' %>"
+         data-ca-marker-icon="<%= asset_path('ca_marker.svg') %>"
+         data-ca-extra-marker-icon="<%= asset_path('ca_extra_marker.svg') %>"
          data-uk-marker-icon="<%= asset_path('uk_marker.svg') %>"
          data-uk-extra-marker-icon="<%= asset_path('uk_extra_marker.svg') %>"
          data-maps-key="<%= ENV['STRANGER_TIDES_EMBED_MAPS_API_KEY'] %>"
@@ -84,7 +87,7 @@
         <details id="forecast-products" class="secondary-details"><summary><%= ui("Forecasts & flood context") %></summary><section id="station-context" aria-label="<%= ui("Forecasts and flood context") %>"></section></details>
       </section>
       <section id="view-weather" role="tabpanel" aria-labelledby="tab-weather" tabindex="0" hidden>
-        <p class="muted"><%= ui("Available station measurements and nearby buoy observations.") %></p><section id="weather-charts" aria-label="<%= ui("Station weather history") %>" hidden></section><section id="nearby-buoys" aria-label="<%= ui("Nearby NOAA buoys") %>"></section>
+        <p id="weather-description" class="muted"><%= ui("Available station measurements and nearby buoy observations.") %></p><section id="weather-charts" aria-label="<%= ui("Station weather history") %>" hidden></section><section id="nearby-buoys" aria-label="<%= ui("Nearby NOAA buoys") %>"></section>
       </section>
       <section id="view-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
     <details id="historical-explorer">
@@ -128,4 +131,14 @@
   </section>
   <noscript><%= ui("JavaScript is needed for the interactive explorer.") %> <a href="https://tidesandcurrents.noaa.gov/map/"><%= ui("Browse NOAA's station map.") %></a></noscript>
 </main>
-<footer id="site-footer"><p class="station-attribution"><%= ui("Data provided by") %> <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a><%= ui("’s") %> <a href="https://oceanservice.noaa.gov/" target="_blank" rel="noopener noreferrer">National Ocean Service</a>, <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">Center for Operational Oceanographic Products and Services (CO-OPS)</a>.</p><p id="uk-attribution" hidden>This uses <a href="https://environment.data.gov.uk/flood-monitoring/doc/tidegauge" target="_blank" rel="noopener noreferrer">Environment Agency tide gauge data from the real-time data API (Beta)</a>, under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence</a>.</p></footer>
+<footer id="site-footer" tabindex="0" aria-label="<%= ui("Data credits") %>"><p class="station-attribution"><strong id="noncommercial-notice"><%= ui("Free, noncommercial demonstration · Not for navigation.") %></strong> <span id="noaa-attribution"><%= ui("Data provided by") %> <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a><%= ui("’s") %> <a href="https://oceanservice.noaa.gov/" target="_blank" rel="noopener noreferrer">National Ocean Service</a>, <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">Center for Operational Oceanographic Products and Services (CO-OPS)</a>.</span></p><p id="uk-attribution" hidden>This uses <a href="https://environment.data.gov.uk/flood-monitoring/doc/tidegauge" target="_blank" rel="noopener noreferrer">Environment Agency tide gauge data from the real-time data API (Beta)</a>, under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence</a>.</p><p id="chs-attribution" hidden><%= ui("Canadian data: CHS.") %> <button type="button" id="open-chs-notice" class="text-action"><%= ui("CHS attribution and licence") %></button></p></footer>
+
+<dialog id="chs-notice" aria-labelledby="chs-notice-title">
+  <h2 id="chs-notice-title"><%= ui("Canadian data attribution") %></h2>
+  <p><strong>This product is not to be used for navigation.</strong></p>
+  <p>This product was made by or for JoseWorks Technologies LLC and contains intellectual property (Data) of the Canadian Hydrographic Service of the Department of Fisheries and Oceans.</p>
+  <p>The copyrights in the Data are and remain the property of His Majesty the King in Right of Canada and shall not be sold, licensed, leased, assigned or given to a third party.</p>
+  <p>The incorporation of the Data in this product does not constitute an endorsement or an approval of this product by the Canadian Hydrographic Service, the Department of Fisheries and Oceans or His Majesty the King in Right of Canada.</p>
+  <p><a href="https://tides.gc.ca/en/licence-agreement" target="_blank" rel="noopener noreferrer"><%= ui("Read the CHS licence") %></a></p>
+  <form method="dialog"><button><%= ui("Close") %></button></form>
+</dialog>

@@ -1,8 +1,12 @@
 # Canadian water-level services: IWLS and SPINE
 
-Research branch `codex/canada-iwls-spine`, based independently on main. Investigated November25,2026. No Canadian data integration, credentials, paid subscription, database write or deployment is included.
+Feature branch `codex/canada-iwls-spine`. Research began November 25, 2026; the IWLS preview was implemented December 1, 2026. Canadian integration remains behind `STRANGER_TIDES_CANADA_ENABLED=1`; the default is off. No API key, paid subscription, additional database or add-on is required.
 
-## Recommendation
+## Confirmed application purpose — December 1, 2026
+
+The owner confirmed that Stranger Tides will always remain a free, noncommercial demonstration. The interface now states that purpose explicitly in its footer, in every supported language. This resolves the previously unanswered intended-use question; it does not replace CHS’s required attribution and non-endorsement notice when Canadian data are displayed.
+
+## Original recommendation
 
 Start implementation with IWLS station discovery and available water-level observations/predictions. Add per-station forecasts and extra measurements through capability discovery. Treat SPINE as a separate St.Lawrence model layer, not a national station inventory. The map, station search, radial selection, current/history panels and time/unit controls can be reused, but provider identifiers, datums, quality codes, request budgets and attribution must remain distinct.
 
@@ -41,9 +45,27 @@ The water-level response includes chart-datum elevation, calculation age in minu
 
 IWLS is explicitly described as free; no paid subscription or per-call tariff is advertised on the reviewed page. Neither reviewed service description requests an API key. The IWLS Swagger configuration was retrieved without a credential and identifies its v1 OpenAPI document at `/v3/api-docs/v1`. This establishes public documentation access, not a verified authentication contract for every data endpoint.
 
-Full schema retrieval and the SPINE initializer failed local certificate-chain validation in both Python and curl. Certificate verification was kept enabled; no insecure requests or browser-warning bypass was attempted. Consequently, data-endpoint authentication, full response schemas, SPINE-specific quotas and exact available station counts remain unverified. Do not claim these live endpoints have been tested. Confirm the certificate chain in the intended deployment environment before implementing; do not weaken TLS to connect.
+The local machine still fails certificate-chain verification against IWLS. Verification was never disabled. On December 1, verified-TLS requests from staging returned HTTP 200 without credentials for the full IWLS schema, station catalog, phenomena, station metadata and observations. The captured schema reports version 1.3.1. SPINE's separate interpolated-at-location endpoint has not been tested.
 
-The CHS licence is materially different from the UK Open Government Licence: it prohibits navigation use and commercial/for-profit derivative products, and requires a prominent prescribed CHS/non-endorsement notice for permitted derivatives. Stranger Tides is branded as a JoseWorks demonstration, so confirm its intended public use is eligible before displaying CHS data. API access being free does not settle reuse permission. No licence-acceptance button was submitted during this investigation. This is a recorded implementation prerequisite, not a completed legal eligibility determination.
+The owner confirmed permanent free, noncommercial use. The footer states this purpose in English, Spanish, French and German. Canadian data additionally trigger the prescribed CHS notice on first use in each browser session, with a persistent footer control to reopen it. This is an informational notice, not a request for users to accept a new agreement. The formal English notice is retained verbatim, with JoseWorks Technologies LLC identified as the producer. The licence link remains available.
+
+## Implemented IWLS preview
+
+- Discovery is deliberately limited to operating Canadian sites with valid identifiers, coordinates and published series. The live December 1 inventory contains 140 such sites, including 135 with observations. The full upstream catalog contains 1,577 locations, including historical and prediction-only entries outside this first operating-station preview.
+- Canadian IDs are namespaced (`chs-07735`), flags use an original maple-leaf SVG, and source/province identity stays separate from NOAA and UK stations. The All networks view preserves all three providers. A NOAA station in California is never treated as Canadian.
+- Observations, compatible predictions, future planning and exact-timestamp observed-minus-predicted differences reuse the existing station panels. Recent windows range from 24 hours to 30 days; historical dates accept up to 31 days at fifteen-minute or hourly resolution, with CSV export. Hourly CHS data are not automatically labelled verified.
+- Each station's additional time series can be selected and loaded individually in More data, including temperature, salinity, currents, dynamic clearance and station forecast series where published. IWLS `wlf-spine` series are supported; this does not implement the separate SPINE forecast-at-any-location flow. No station photos, benchmark explorer, datum conversion or standalone SPINE map layer is included.
+- Water levels retain chart datum (`CD (CHS)`), with no conversion to NOAA MLLW, UK ODN or geodetic elevation. Metres/feet, Celsius/Fahrenheit and source knots/metres-per-second are converted explicitly. Missing and suspect samples remain chart gaps; source QC/review flags are retained. Predictions can fail independently of observations.
+
+### Request budget and deployment
+
+Successful upstream responses are cached. A PostgreSQL advisory lock serializes cold IWLS requests across all processes sharing this app's database, with a 2.1-second cooldown after every attempted request. It requires no migration or paid service. Contending requests return a clear busy response rather than creating an unbounded queue. HTTP 429 triggers bounded Retry-After backoff without automatic retries. Requests from other apps sharing a provider IP may still consume the upstream quota; the budget cannot govern those apps. The cache and 429 backoff use the app's configured Rails cache, so memory-cache entries are process-local; the advisory lock is shared.
+
+Enable only on staging with `STRANGER_TIDES_CANADA_ENABLED=1` after the branch checks. Disable the flag to remove Canadian catalog, controls and report access while preserving NOAA/UK operation. Production remains unchanged until a separately reviewed merge and deployment. No Canadian records are written into the NOAA database inventory.
+
+### Validation
+
+Offline request, client, concurrency and browser fixtures cover negative/zero readings, suspect suppression, conversions, per-station product allowlists, historical bounds, feature isolation, flag identity, source attribution and a 320×568 French phone layout. Request-budget contention is tested using a genuinely separate PostgreSQL session. Live staging acceptance must separately check verified TLS, catalog counts, observed/predicted values, extra series and first-use attribution; fixture tests cannot establish live data availability.
 
 ## Proposed delivery and acceptance
 
@@ -53,4 +75,4 @@ The CHS licence is materially different from the UK Open Government Licence: it 
 4. Add SPINE coverage/time bounds and a separate forecast-at-location flow, with age, uncertainty, model identity and explicit out-of-range behavior.
 5. Test request limits,429 recovery, stale/missing/suspect observations, datetime/datum conversions, asynchronous station changes, product-specific colors and desktop/phone layouts. Deploy to staging only after review.
 
-Working estimate after access/reuse questions are settled:3–5development days for IWLS station observations/predictions on the current interface;1–2additional days for initial SPINE regional forecasts. Extra sensors, photos, datum conversion and extensive history add scope and should be sized after schema/series inventory is verified. These are implementation estimates, not a commitment to start Canadian code on this research branch.
+Working estimate after access/reuse questions are settled:3–5development days for IWLS station observations/predictions on the current interface;1–2additional days for initial SPINE regional forecasts. Extra sensors, photos, datum conversion and extensive history add scope and should be sized after schema/series inventory is verified. These original estimates predate the operating-station IWLS preview above. Standalone SPINE and photos remain follow-up scope.

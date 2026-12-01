@@ -5,7 +5,7 @@
 
 See the live version: [stranger-tides.com](https://www.stranger-tides.com/)
 
-> **Note:** This project is not affiliated with NOAA, COOPS, NWLON, or any government institution. Data is for demonstration only.
+> **Purpose:** Stranger Tides is and will remain a free, noncommercial demonstration by JoseWorks Technologies LLC. It is not for navigation and is not affiliated with or endorsed by NOAA, CHS, or any government institution. Upstream data licences and required credits apply separately from the software licence.
 
 ---
 
@@ -24,6 +24,8 @@ See the live version: [stranger-tides.com](https://www.stranger-tides.com/)
 ---
 
 ## About
+The Canadian IWLS preview adds operating CHS stations behind `STRANGER_TIDES_CANADA_ENABLED=1`, with observations, compatible predictions, historical CSV and on-demand additional series. No API key or paid service is required. See [Canadian provider scope, request budget and attribution](docs/canada-iwls-spine-investigation.md).
+
 Search NOAA water-level, tide-prediction, and weather locations on a map or accessible station list. The map-first interface uses a compact station panel with Now, Tides, Weather and History tabs, plus on-demand station/filter drawers. View observed/predicted levels, freshness and quality, next predicted high/low events, available wind/temperature, unit/time controls, and shareable station links. The catalog comes from current NOAA APIs, replacing the historical manual text list. Plan future tides, compare observed and predicted levels, explore longer history, and view available forecasts, flood outlooks and nearby buoy graphs. Purple pins highlight your selected product, defaulting to specialized sensors rather than ubiquitous one-minute data. Product filters and matching-only mode are shareable. Open station reports refresh every six minutes while visible/online, with pause and refresh controls that preserve chart interactions. The map’s “Center on your location” control uses the browser’s location permission flow and also sorts nearby stations. Individual pins remain visible; overlapping pins spread radially on tap so stations can be selected without zooming. Explore fixed historical dates at six-minute, verified hourly or monthly resolution and export all loaded water-level measurements to CSV. See [NOAA products](docs/noaa-products.md) and [catalog operations and rollout](docs/station-catalog.md).
 
 ---

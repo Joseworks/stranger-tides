@@ -11,6 +11,35 @@ require 'webmock'
 WebMock.enable!
 WebMock.disable_net_connect!(allow_localhost: true)
 ENV['STRANGER_TIDES_EMBED_MAPS_API_KEY'] = 'offline-browser-fixture'
+ENV['STRANGER_TIDES_CANADA_ENABLED'] = '1'
+# Only this offline server replaces rate cooldowns; all external traffic is already blocked.
+offline_chs_budget = Object.new
+offline_chs_budget.define_singleton_method(:synchronize) { |&block| block.call }
+Chs::RequestBudget.define_singleton_method(:new) { |**_options| offline_chs_budget }
+chs_fixture_root = Rails.root.join('spec/fixtures/files')
+chs_rows = JSON.parse(chs_fixture_root.join('chs_stations.json').read)
+chs_metadata = JSON.parse(chs_fixture_root.join('chs_vancouver_metadata.json').read)
+chs_base = Chs::Client::ORIGIN + Chs::Client::ROOT
+WebMock.stub_request(:get, "#{chs_base}/stations").to_return(body: chs_rows.to_json)
+WebMock.stub_request(:get, "#{chs_base}/phenomena")
+       .to_return(body: chs_fixture_root.join('chs_phenomena.json').read)
+WebMock.stub_request(:get, %r{#{chs_base}/stations/[a-f0-9]{24}/metadata}).to_return do |request|
+  id = request.uri.path.split('/')[-2]
+  body = chs_metadata.merge('id' => id)
+  { body: body.to_json }
+end
+WebMock.stub_request(:get, %r{#{chs_base}/stations/[a-f0-9]{24}/data}).to_return do |request|
+  code = request.uri.query_values['time-series-code']
+  now = Time.at((Time.current.to_i / 900) * 900).utc
+  values = code == 'wt1' ? [4.0, 5.0, 6.0] : [0, -0.3048, 0.3048]
+  rows = values.map.with_index do |value, i|
+    { eventDate: (now - ((3 - i) * 15).minutes).iso8601, value:,
+      qcFlagCode: i == 1 ? '3' : '1', reviewed: false }
+  end
+  rows << { eventDate: (now + 1.hour).iso8601, value: 0.6096, qcFlagCode: '2' } if code == 'wlp'
+  { body: rows.to_json }
+end
+
 WebMock.stub_request(:get, Noaa::StationPhotos::INDEX_URL)
        .to_return(body: { '9414290' => 'ABCDFG' }.to_json)
 

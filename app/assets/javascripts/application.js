@@ -19,6 +19,7 @@
 //= require station_layout
 //= require station_photos
 //= require station_history
+//= require canadian_products
 //= require station_extras
 //= require station_spread
 //= require stations

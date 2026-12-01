@@ -1,0 +1,121 @@
+[
+  {
+    "code": "v",
+    "id": "5ce598df487b844868928220",
+    "nameEn": "Voltage",
+    "nameFr": "Voltage",
+    "unit": "v"
+  },
+  {
+    "code": "ws",
+    "id": "5ce598df487b84486892821d",
+    "nameEn": "Salinity",
+    "nameFr": "Salinité",
+    "unit": "psu"
+  },
+  {
+    "code": "ap",
+    "id": "5ce598df487b84486892821e",
+    "nameEn": "Atmospheric pressure",
+    "nameFr": "Pression atmospherique",
+    "unit": "hpa"
+  },
+  {
+    "code": "ct",
+    "id": "5d496f65509da02f17785e37",
+    "nameEn": "Circuit temperature",
+    "nameFr": "Température de circuits",
+    "unit": "c"
+  },
+  {
+    "code": "wl",
+    "id": "5ce598df487b84486892821c",
+    "nameEn": "Water levels",
+    "nameFr": "Niveaux d'eau",
+    "unit": "m"
+  },
+  {
+    "code": "wcs",
+    "id": "5d690f3d38604ef9646f03fb",
+    "nameEn": "Water currents speed",
+    "nameFr": "Vitesse courant d'eau",
+    "unit": "kn"
+  },
+  {
+    "code": "wt",
+    "id": "5ce598df487b84486892821f",
+    "nameEn": "Water temperature",
+    "nameFr": "Température de l'eau",
+    "unit": "c"
+  },
+  {
+    "code": "dvc",
+    "id": "5dcc62f0df3df63661194835",
+    "nameEn": "Dynamic Vertical Clearance",
+    "nameFr": "Dégagement vertical dynamique",
+    "unit": "m"
+  },
+  {
+    "code": "wcslack",
+    "id": "5dcdb20c4e075159944368cd",
+    "nameEn": "Slack Water",
+    "nameFr": "Étale de courant",
+    "unit": "slack"
+  },
+  {
+    "code": "wcd",
+    "id": "5e4bf351305b990bbec4dfb9",
+    "nameEn": "Water currents direction",
+    "nameFr": "Direction courant d'eau",
+    "unit": "deg"
+  },
+  {
+    "code": "bore",
+    "id": "5e4d57ad540ac038243dab2b",
+    "nameEn": "Bore",
+    "nameFr": "Mascaret",
+    "unit": "int"
+  },
+  {
+    "code": "it",
+    "id": "5e8e12b43ca6eb587c5ea6eb",
+    "nameEn": "Infrastructure temperature",
+    "nameFr": "Température de l'infrastructure",
+    "unit": "c"
+  },
+  {
+    "code": "aws",
+    "id": "60f199ca7e92c595f0f8b3fb",
+    "nameEn": "Air Wind Speed",
+    "nameFr": "Vitesse du Vent",
+    "unit": "kn"
+  },
+  {
+    "code": "awd",
+    "id": "60f199ca7e92c595f0f8b3fc",
+    "nameEn": "Air Wind Direction",
+    "nameFr": "Direction du Vent",
+    "unit": "deg"
+  },
+  {
+    "code": "pw",
+    "id": "60f199ca7e92c595f0f8b3fd",
+    "nameEn": "Power Supplies",
+    "nameFr": "Sources d'alimentations",
+    "unit": "v"
+  },
+  {
+    "code": "tnkp",
+    "id": "60f199ca7e92c595f0f8b3ff",
+    "nameEn": "Tank Pressure",
+    "nameFr": "Pression du réservoir",
+    "unit": "psi"
+  },
+  {
+    "code": "clkd",
+    "id": "60f199ca7e92c595f0f8b400",
+    "nameEn": "Clock Drift",
+    "nameFr": "Différence d'horloge",
+    "unit": "sec"
+  }
+]

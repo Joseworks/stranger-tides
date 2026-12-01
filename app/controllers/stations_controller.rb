@@ -18,7 +18,7 @@ class StationsController < ApplicationController
 
   def report
     station = find_station
-    provider = uk_station? ? EnvironmentAgency : Noaa
+    provider = station_provider
     options = { hours: params.fetch(:hours, 48), units: params.fetch(:units, 'english'),
                 future_hours: params.fetch(:future_hours, 0) }
     render json: provider::StationReport.new(station, **options).call
@@ -31,7 +31,7 @@ class StationsController < ApplicationController
 
   def history
     station = find_station
-    provider = uk_station? ? EnvironmentAgency : Noaa
+    provider = station_provider
     options = { begin_date: params[:begin_date], end_date: params[:end_date],
                 resolution: params.fetch(:resolution, 'auto'),
                 units: params.fetch(:units, 'english') }
@@ -49,16 +49,40 @@ class StationsController < ApplicationController
     render json: Noaa::StationPhotos.new(station).call
   end
 
+  def product
+    raise Noaa::NoData, 'Choose a valid Canadian station.' unless canadian_station?
+
+    station = find_station
+    render json: Chs::ProductReport.new(station, product: params.expect(:product),
+                                                 units: params.fetch(:units, 'english'),
+                                                 hours: params.fetch(:hours, 48)).call
+  end
+
   private
 
   def uk_station? = params[:id].to_s.start_with?('ea-')
+  def canadian_station? = params[:id].to_s.start_with?('chs-')
+
+  def station_provider
+    return EnvironmentAgency if uk_station?
+    return Chs if canadian_station?
+
+    Noaa
+  end
 
   def find_station
-    (uk_station? ? EnvironmentAgency::Catalog : Noaa::Catalog).new.find(params.expect(:id))
+    if canadian_station? && ENV['STRANGER_TIDES_CANADA_ENABLED'] != '1'
+      raise Noaa::NoData, 'The Canadian preview is not enabled on this app.'
+    end
+
+    station_provider::Catalog.new.find(params.expect(:id))
   end
 
   def noaa_station
     raise Noaa::NoData, 'This product is not supplied by the UK tide-gauge API.' if uk_station?
+    if canadian_station?
+      raise Noaa::NoData, 'Choose an available product from the Canadian station report.'
+    end
 
     find_station
   end

@@ -1,0 +1,126 @@
+{
+  "chsRegionCode": "PAC",
+  "classCode": "A",
+  "code": "07735",
+  "commissioningDate": "1881-04-24",
+  "datums": [
+    {
+      "code": "CGVD2013",
+      "offset": -2.88,
+      "offsetPrecision": 2
+    },
+    {
+      "code": "CGVD28",
+      "offset": -3.0,
+      "offsetPrecision": 2
+    }
+  ],
+  "expectedProductivityPerHour": 60,
+  "heights": [
+    {
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5ce",
+      "value": 5.01,
+      "valuePrecision": 2
+    },
+    {
+      "date": "2022-12-27",
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d1",
+      "value": 5.75,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d2",
+      "value": 3.06,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d3",
+      "value": 0.06,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d4",
+      "value": 4.47,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d5",
+      "value": 1.17,
+      "valuePrecision": 2
+    },
+    {
+      "date": "1985-12-12",
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d6",
+      "value": -0.3,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d7",
+      "value": 5.08,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "5cec2eba3d0f4a04cc64d5d8",
+      "value": -0.1,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "65316afc3cf474827e39a7ef",
+      "value": 4.17,
+      "valuePrecision": 2
+    },
+    {
+      "heightTypeId": "65316afc3cf474827e39a7f0",
+      "value": 2.03,
+      "valuePrecision": 2
+    }
+  ],
+  "id": "5cebf1de3d0f4a073c4bb943",
+  "isTidal": true,
+  "isTideTableReferencePort": true,
+  "latitude": 49.2863,
+  "longitude": -123.0997,
+  "officialName": "Vancouver",
+  "operating": true,
+  "owner": "CHS-SHC",
+  "provinceCode": "BC",
+  "stationOwner": {
+    "acronymEn": "CHS",
+    "acronymFr": "SHC",
+    "code": "CHS-SHC",
+    "id": "5ce598ed487b84486892825c",
+    "nameEn": "Canadian Hydrographic Service",
+    "nameFr": "Service hydrographique du Canada"
+  },
+  "status": "OK",
+  "tideTableId": "5da0907154c1370c6037fd46",
+  "timeSeries": [
+    {
+      "code": "wlo",
+      "id": "5cebf1de3d0f4a073c4bb93d",
+      "nameEn": "Water level official value",
+      "nameFr": "Niveau d'eau, valeur officielle",
+      "owner": "CHS-SHC",
+      "phenomenonId": "5ce598df487b84486892821c"
+    },
+    {
+      "code": "wlp",
+      "id": "5cebf1de3d0f4a073c4bb93f",
+      "nameEn": "Water level predictions",
+      "nameFr": "Prédictions de niveaux d'eau",
+      "owner": "CHS-SHC",
+      "phenomenonId": "5ce598df487b84486892821c"
+    },
+    {
+      "code": "wlp-hilo",
+      "id": "5d9dd7b933a9f593161c3e55",
+      "nameEn": "High and Low Tide Predictions",
+      "nameFr": "Prédictions de pleines et basses mers",
+      "owner": "CHS-SHC",
+      "phenomenonId": "5ce598df487b84486892821c"
+    }
+  ],
+  "timeZoneCode": "Canada/Pacific",
+  "type": "PERMANENT",
+  "waterBody": "INLET"
+}
