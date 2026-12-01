@@ -1,6 +1,7 @@
 /* global Highcharts */
 (() => {
   'use strict';
+  const tr = (...args) => window.AppI18n.t(...args);
   const byId = id => document.getElementById(id), views = ['now','tides','weather','history'];
   let view = 'now', drawer, lastStation;
   const positions = new Map();
@@ -24,6 +25,7 @@
   }
   function showView(name, focus = false) {
     if (!views.includes(name)) return;
+    if (byId(`tab-${name}`).hidden) name = 'now';
     const body = byId('station-panel').querySelector('.station-body'), changed = view !== name;
     if (changed) positions.set(view, body.scrollTop);
     view = name;
@@ -56,8 +58,8 @@
     views.forEach(name => {
       const tab = byId(`tab-${name}`); tab.addEventListener('click', () => showView(name));
       tab.addEventListener('keydown', event => {
-        const index = views.indexOf(name);
-        const next = event.key === 'ArrowRight' ? views[(index+1)%4] : event.key === 'ArrowLeft' ? views[(index+3)%4] : event.key === 'Home' ? views[0] : event.key === 'End' ? views[3] : null;
+        const visible = views.filter(value => !byId(`tab-${value}`).hidden), index = visible.indexOf(name);
+        const next = event.key === 'ArrowRight' ? visible[(index+1)%visible.length] : event.key === 'ArrowLeft' ? visible[(index+visible.length-1)%visible.length] : event.key === 'Home' ? visible[0] : event.key === 'End' ? visible.at(-1) : null;
         if (next) {event.preventDefault(); showView(next,true);}
       });
     });
@@ -65,7 +67,7 @@
     byId('expand-station').addEventListener('click', () => {
       const expanded = byId('station-explorer').classList.toggle('panel-expanded');
       byId('expand-station').setAttribute('aria-expanded',String(expanded));
-      byId('expand-station').setAttribute('aria-label',expanded ? 'Collapse station panel' : 'Expand station panel');
+      byId('expand-station').setAttribute('aria-label',expanded ? tr('Collapse station panel') : tr('Expand station panel'));
       byId('expand-station').textContent = expanded ? '⌄' : '⌃'; reflow();
     });
     window.addEventListener('resize',reflow);
@@ -80,7 +82,7 @@
     },
     closed() {
       closeDrawer(); byId('station-explorer').classList.remove('has-station','panel-expanded');
-      byId('expand-station').setAttribute('aria-expanded','false'); byId('expand-station').setAttribute('aria-label','Expand station panel');
+      byId('expand-station').setAttribute('aria-expanded','false'); byId('expand-station').setAttribute('aria-label',tr('Expand station panel'));
       byId('expand-station').textContent = '⌃'; lastStation = null; positions.clear(); reflow();
     }
   };
