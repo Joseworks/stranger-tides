@@ -16,6 +16,7 @@ for(const advanced of [false,true])test(`Canadian ${advanced?'advanced':'legacy'
  await closeNotice(page);
  await expect(page.locator('#station-heading')).toHaveText('Vancouver, BC');
  await expect(page.locator('#station-code')).toHaveText('CHS 07735');
+ await expect(page.locator('#display-zone option[value=station]')).toHaveText('Station local time (America/Vancouver)');
  await expect(page.locator('.latest-reading')).toContainText('CD (CHS)');
  await expect(page.getByRole('button',{name:'Vancouver, BC chs-07735',exact:true}).locator('img')).toHaveAttribute('src',/ca_marker/);
  await expect(page.locator('#noncommercial-notice')).toBeVisible();

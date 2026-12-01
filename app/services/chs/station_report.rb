@@ -45,7 +45,8 @@ module Chs
     def source_fields(metadata, now)
       notice = I18n.locale == :fr ? 'publicNotificationFr' : 'publicNotificationEn'
       { station: @station, units: @units, datum: @station.fetch('datum'), hours: @hours,
-        station_timezone: timezone(metadata['timeZoneCode']), fetched_at: now.iso8601,
+        station_timezone: StationTimeZone.resolve(metadata['timeZoneCode']),
+        fetched_at: now.iso8601,
         source_name: 'Canadian Hydrographic Service', source_url: @station.fetch('source_url'),
         provider: 'chs', is_tidal: metadata['isTidal'], source_status: metadata['status'],
         reference_datums: metadata['datums'], public_notice: metadata[notice] }
@@ -82,12 +83,6 @@ module Chs
       [@reader.read('wlp', first, finish), @reader.read('wlp', finish, last), []]
     rescue Noaa::Unavailable => e
       [[], [], [{ product: 'predictions', message: e.message }]]
-    end
-
-    def timezone(value)
-      TZInfo::Timezone.get(value).identifier if value.is_a?(String)
-    rescue TZInfo::InvalidTimezoneIdentifier
-      nil
     end
   end
 end

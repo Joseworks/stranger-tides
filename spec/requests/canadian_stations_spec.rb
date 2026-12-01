@@ -19,7 +19,7 @@ RSpec.describe 'Canadian station explorer' do
   it 'preserves negative/zero values and suppresses suspect measurements without verifying unknown QC' do
     get '/stations/chs-07735/report', params: { units: 'english', future_hours: 168 }
     data = response.parsed_body
-    expect(data).to include('datum' => 'CD (CHS)', 'station_timezone' => 'Canada/Pacific')
+    expect(data).to include('datum' => 'CD (CHS)', 'station_timezone' => 'America/Vancouver')
     expect(data['observations'].pluck('value')).to eq([-1, 0, 1, nil])
     expect(data['observations'].pluck('quality')).to eq(%w[good unreviewed v suspect])
     expect(data['observations'].last['flags']).to include('suspect source value')
