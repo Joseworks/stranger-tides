@@ -16,6 +16,8 @@
     return result;
   }
   function draw(parent, id, title, units, values, scatter = false) {
+    // Highcharts accepts markup even with useHTML=false. Treat upstream labels as literal text.
+    title = window.StationCharts.text(title); units = window.StationCharts.text(units);
     if (!values.some(p => p.value !== null)) {charts.get(id)?.destroy();charts.delete(id);byId(id)?.remove();return;}
     let host = byId(id);
     if (!host) {host = node('div'); host.id = id; parent.append(host);}

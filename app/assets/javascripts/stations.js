@@ -293,7 +293,7 @@
       }
       const options = {
         chart: { type: 'line', animation: false, height: 300 }, title: { text: title },
-        subtitle: { text: tr`Past ${report.hours} hours · ${stationLabel(selected)}` }, time: { timezone: zone() },
+        subtitle: { text: window.StationCharts.text(tr`Past ${report.hours} hours · ${stationLabel(selected)}`) }, time: { timezone: zone() },
         xAxis: { type: 'datetime' }, yAxis: axes,
         tooltip: { xDateFormat: '%e %b %Y %H:%M', valueSuffix: ` ${units}` },
         credits: { enabled: false }, series
@@ -431,7 +431,7 @@
         data: name === tr('Observed water level') ? observedPoints(values) : values.map(point => [point.timestamp, point.value]), connectNulls: false }));
     if (series.length) {
       const options = {
-        chart: { type: 'line', animation: false }, title: { text: stationLabel(selected) },
+        chart: { type: 'line', animation: false }, title: { text: window.StationCharts.text(stationLabel(selected)) },
         subtitle: { text: tr`Past ${report.hours} hours · Source: ${report.source_name || 'NOAA CO-OPS'}` }, time: { timezone: zone() },
         xAxis: { type: 'datetime' }, yAxis: { title: { text: `${report.datum === 'IGLD' ? tr('Lake-level elevation') : tr('Water level')} (${unit()}, ${report.datum})` } },
         tooltip: { xDateFormat: '%e %b %Y %H:%M', valueSuffix: ` ${unit()}` },

@@ -2,6 +2,9 @@
 (() => {
   'use strict';
   window.StationCharts = {
+    text(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
+    },
     update(chart, options, preserveView = false) {
       if (!preserveView) {chart.update(options, true, true, false); return;}
       const axes = ['xAxis', 'yAxis'].flatMap(kind => chart[kind].map((axis, index) => {

@@ -75,3 +75,37 @@ test('Canadian licence notice and footer fit a narrow French phone',async({page}
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('canada-french-phone.png')});
 });
+
+test('Canadian charts render upstream names and units as literal text',async({page})=>{
+ const title='<a href="https://attacker.example/">Service notice</a>';
+ const units='<a href="https://attacker.example/">m</a>';
+ await page.route('**/stations.json?network=canada',async route=>{
+  const response=await route.fetch();const payload=await response.json();
+  payload.stations.find(station=>station.station_id==='chs-15520').station_name=title;
+  await route.fulfill({response,json:payload});
+ });
+ await page.route('**/stations/chs-15520/product?*',async route=>{
+  const response=await route.fetch();const payload=await response.json();
+  await route.fulfill({response,json:{...payload,title,units}});
+ });
+ await page.goto('/?network=canada&station=chs-15520&units=metric');await closeNotice(page);
+ await page.locator('#tab-tides').click();
+ await expect.poll(async()=> (await page.locator('#graph-partial .highcharts-title').textContent()).replace(/[\s\u200b]/g,''))
+  .toBe(`${title}, QC`.replace(/\s/g,''));
+ await expect(page.locator('#graph-partial a')).toHaveCount(0);
+ await page.locator('#tab-weather').click();await page.locator('#canadian-product-select').selectOption('wt1');
+ await page.locator('#canadian-product-load').click();
+ const chart=page.locator('#canadian-product-chart');
+ await expect.poll(async()=> (await chart.locator('.highcharts-title').textContent()).replace(/[\s\u200b]/g,''))
+  .toBe(title.replace(/\s/g,''));
+ // SVG line wrapping may replace a space with a zero-width break.
+ await expect.poll(async()=> (await chart.locator('.highcharts-axis-title').textContent()).replace(/[\s\u200b]/g,''))
+  .toBe(units.replace(/\s/g,''));
+ await page.evaluate(()=>{
+  const chart=Highcharts.charts.find(chart=>chart?.renderTo.id==='canadian-product-chart');
+  chart.tooltip.refresh(chart.series[0].points.find(point=>point.y!==null));
+ });
+ await expect.poll(async()=> (await chart.locator('.highcharts-tooltip').textContent()).replace(/[\s\u200b]/g,''))
+  .toContain(title.replace(/\s/g,''));
+ await expect(chart.locator('a')).toHaveCount(0);
+});
