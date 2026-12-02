@@ -10,5 +10,6 @@ Rails.application.routes.draw do
   get 'stations/:id/context' => 'stations#context'
   get 'stations/:id/nearby' => 'stations#nearby'
   get 'stations/:id/photo' => 'stations#photo'
+  get 'stations/:id/product' => 'stations#product'
   root 'stations#show_stations'
 end

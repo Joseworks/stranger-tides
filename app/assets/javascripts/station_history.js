@@ -8,7 +8,7 @@
   const unit = () => result.units === 'metric' ? 'm' : 'ft';
   const monthly = () => result.window.calendar_months;
   const stamp = point => monthly() ? point.period : state.date(point.time);
-  const observedName = () => monthly() ? tr('Monthly mean water level (MSL)') : result.window.resolution === 'hourly' ? tr('Verified hourly water level') : tr('Observed water level');
+  const observedName = () => state?.selected.provider === 'chs' && result.window.resolution === 'hourly' ? tr('Hourly water level (CHS)') : monthly() ? tr('Monthly mean water level (MSL)') : result.window.resolution === 'hourly' ? tr('Verified hourly water level') : tr('Observed water level');
   const datasets = () => [
     {name: observedName(), product: result.window.product, values: result.observations},
     {name: tr('Tide prediction'), product: 'predictions', values: result.predictions},
@@ -47,7 +47,7 @@
     byId('history-rows').replaceChildren(...rows.slice(0,limit).map(({name, point}) => {
       const row = node('tr','');
       [stamp(point), name, point.value === null ? tr('Missing') : `${point.value} ${unit()}`,
-        `${point.quality === 'v' ? tr('Verified') : point.quality === 'p' ? tr('Preliminary') : tr('Not provided')} / ${point.flags || tr('Not provided')}`].forEach(value => row.append(node('td',value)));
+        `${({v:tr('Verified'),p:tr('Preliminary'),good:tr('Source QC passed'),unreviewed:tr('Not evaluated'),suspect:tr('Suspect value suppressed')}[point.quality] || tr('Not provided'))} / ${point.flags || tr('Not provided')}`].forEach(value => row.append(node('td',value)));
       return row;
     }));
     byId('history-page').textContent = tr`Showing ${Math.min(limit, rows.length)} of ${rows.length} measurements. CSV includes all loaded rows, including gaps and flags.`;
@@ -83,9 +83,9 @@
     request?.abort(); const token = ++version, controller = new AbortController(); request = controller;
     const params = parameters(); key = `${state.selected.station_id}:${params}`; requestedUnits = state.units;
     byId('history-export').disabled = true; byId('history-results').setAttribute('aria-busy','true');
-    byId('history-status').textContent = state.selected.provider === 'environment_agency' ? tr('Loading fixed-date Environment Agency water levels…') : tr('Loading fixed-date NOAA water levels…');
+    byId('history-status').textContent = state.selected.provider === 'chs' ? tr('Loading Canadian historical water levels…') : state.selected.provider === 'environment_agency' ? tr('Loading fixed-date Environment Agency water levels…') : tr('Loading fixed-date NOAA water levels…');
     try {
-      const response = await fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/history?${params}`, {signal: controller.signal});
+      const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/history?${params}`, {signal: controller.signal});
       if (!response.headers.get('content-type')?.includes('application/json')) throw Error(tr('Historical data are unavailable. Try again.'));
       const payload = await response.json(); if (token !== version) return;
       if (!response.ok) throw Error(payload.error || tr('Historical data are unavailable.'));
@@ -108,6 +108,13 @@
       d.product, result.window.resolution, result.datum, unit(), result.window.begin_date, result.window.end_date,
       monthly() ? p.period : p.time, p.value, p.quality, p.flags, p.type, result.fetched_at,
       result.warnings.map(w => `${w.product}: ${w.message}`).join(' ')]));
+    if (result.station.provider === 'chs') {
+      // Carry the formal notice with the data, retaining ordinary CSV rows and the existing columns.
+      const notice = [...byId('chs-source-notice').querySelectorAll('p')].map(p => p.textContent.trim()).join('\n\n');
+      const source = [result.source_name, result.source_url, 'https://tides.gc.ca/en/licence-agreement', notice];
+      headers.push('source_name', 'source_url', 'licence_url', 'attribution_notice');
+      rows.forEach(row => row.push(...source));
+    }
     const blob = new Blob(['\uFEFF', [headers, ...rows].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = `stranger-tides-${result.station.station_id}-${result.window.begin_date}-${result.window.end_date}-${result.window.resolution}.csv`;
@@ -139,11 +146,13 @@
     },
     update(value) {
       initialize(); state = value;
-      const uk = state.selected.provider === 'environment_agency', resolution = byId('history-resolution');
-      for (const option of resolution.options) if (option.value !== 'auto') option.disabled = option.hidden = uk ? option.value !== 'fifteen_minute' : option.value === 'fifteen_minute';
+      const uk = state.selected.provider === 'environment_agency', canadian = state.selected.provider === 'chs', resolution = byId('history-resolution');
+      for (const option of resolution.options) if (option.value !== 'auto') option.disabled = option.hidden = uk ? option.value !== 'fifteen_minute' : canadian ? !['fifteen_minute','hourly'].includes(option.value) : option.value === 'fifteen_minute';
+      byId('history-resolution').querySelector('option[value=hourly]').textContent = canadian ? tr('Hourly (up to 31 days)') : tr('Verified hourly (up to 365 days)');
+      byId('history-resolution').querySelector('option[value=fifteen_minute]').textContent = canadian ? tr('Fifteen-minute (up to 31 days)') : tr('Fifteen-minute (past 28 days)');
       if (resolution.selectedOptions[0].disabled) resolution.value = 'auto';
       byId('history-help').dataset.noaaHelp ||= byId('history-help').textContent;
-      byId('history-help').textContent = uk ? tr('UK readings are 15-minute means from the rolling past 28 days. Future tides and hourly/monthly products are not supplied.') : byId('history-help').dataset.noaaHelp;
+      byId('history-help').textContent = canadian ? tr('Canadian history supports up to 31 days per request. Fifteen-minute and hourly values retain CHS quality flags; hourly does not mean verified.') : uk ? tr('UK readings are 15-minute means from the rolling past 28 days. Future tides and hourly/monthly products are not supplied.') : byId('history-help').dataset.noaaHelp;
       const min = uk ? new Date(Date.now() - 27 * 86400000).toISOString().slice(0,10) : '1800-01-01';
       for (const id of ['history-start','history-end']) byId(id).min = min;
       if (uk && !key && !new URLSearchParams(location.search).has('begin_date') && byId('history-start').value < min) byId('history-start').value = min;

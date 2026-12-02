@@ -3,16 +3,17 @@
 class StationNetworks
   def initialize(network)
     @network = network
-    raise Noaa::NoData, 'Choose a supported station network.' unless %w[noaa uk
+    raise Noaa::NoData, 'Choose a supported station network.' unless %w[noaa uk canada
                                                                         all].include?(network)
   end
 
   def call
     return uk if @network == 'uk'
     return noaa if @network == 'noaa'
+    return canada if @network == 'canada'
 
     warnings = []
-    results = [-> { noaa }, -> { uk }].filter_map do |retrieve|
+    results = providers.filter_map do |retrieve|
       retrieve.call
     rescue Noaa::Unavailable, Noaa::NoData => e
       warnings << e.message
@@ -26,6 +27,12 @@ class StationNetworks
 
   private
 
+  def providers
+    result = [-> { noaa }, -> { uk }]
+    result << -> { canada } if ENV['STRANGER_TIDES_CANADA_ENABLED'] == '1'
+    result
+  end
+
   def noaa
     catalog = Noaa::Catalog.new
     products = Noaa::ProductCatalog.new
@@ -36,5 +43,13 @@ class StationNetworks
   def uk
     { stations: EnvironmentAgency::Catalog.new.stations,
       status: { refreshed_at: Time.current.iso8601, stale: false } }
+  end
+
+  def canada
+    unless ENV['STRANGER_TIDES_CANADA_ENABLED'] == '1'
+      raise Noaa::NoData, 'The Canadian preview is not enabled on this app.'
+    end
+
+    { stations: Chs::Catalog.new.stations, status: { refreshed_at: Time.current.iso8601, stale: false } }
   end
 end

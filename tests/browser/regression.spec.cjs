@@ -93,7 +93,8 @@ test('real chart preserves gaps, shows predictions and quality, and switches uni
   await page.goto('/'); await reveal(page, station(page, '9414290')); await station(page, '9414290').click();
   await expect(chart(page)).toHaveText('San Francisco, CA');
   expect(await page.evaluate(() => chart_graph_partial.series[0].getColumn('y'))).toEqual([0.12, null, 0.18]);
-  await expect(page.locator('#station-summary')).toContainText('Preliminary');
+  await expect(page.locator('#water-level-current')).toBeVisible();
+  await expect(page.locator('#water-level-current')).toContainText('Preliminary');
   await expect(page.locator('#station-summary')).toContainText('Next predicted high');
   await expect(page.locator('#station-summary')).toContainText('air pressure:');
   await expect(page.locator('#station-summary')).toContainText('humidity:');

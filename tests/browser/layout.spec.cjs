@@ -6,13 +6,52 @@ test.beforeEach(async({page})=>{
 });
 test.afterEach(async({page})=>expect(page.testErrors).toEqual([]));
 const select=async page=>{await page.getByLabel('Find a station',{exact:true}).fill('9414290');await page.locator('#station-results button[data-station-id="9414290"]').click();await expect(page.locator('.latest-reading')).toContainText('MLLW');};
+test('footer disclaimer opens on request, translates, and restores keyboard focus',async({page})=>{
+  const titles={en:'About this demonstration',es:'Acerca de esta demostración',fr:'À propos de cette démonstration',de:'Über diese Demonstration'};
+  for(const [locale,title] of Object.entries(titles)){
+    await page.goto(`/?locale=${locale}`);
+    const trigger=page.locator('#open-site-notice'),dialog=page.locator('#site-notice');
+    await expect(dialog).not.toBeVisible();
+    await trigger.focus();await trigger.press('Enter');
+    await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading')).toHaveText(title);
+    await expect(dialog).toContainText('JoseWorks Technologies LLC');
+    await expect(dialog.getByRole('button')).toHaveText({en:'Close',es:'Cerrar',fr:'Fermer',de:'Schließen'}[locale]);
+    await expect(dialog.getByRole('button')).toBeFocused();
+    await expect(dialog.locator('a[href="https://tides.gc.ca/en/licence-agreement"]')).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(()=>document.querySelector('#site-notice').contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
+    await trigger.press('Enter');await dialog.getByRole('button').click();
+    await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
+  }
+});
+test('footer disclaimer fits phone, tablet and desktop with reachable touch controls',async({page},info)=>{
+  for(const [width,height] of [[320,720],[390,844],[768,1024],[1280,800],[1440,900]]){
+    await page.setViewportSize({width,height});await page.goto('/?locale=de');
+    const trigger=page.locator('#open-site-notice'),dialog=page.locator('#site-notice');
+    await expect(trigger).toBeInViewport();expect((await trigger.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await trigger.click();await expect(dialog).toBeVisible();
+    const box=await dialog.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(width);expect(box.y+box.height).toBeLessThanOrEqual(height);
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    const close=dialog.getByRole('button');await expect(close).toBeInViewport();
+    expect(await close.evaluate(el=>parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
+    // Firefox can report a 44px box as 43.999992px; retain the CSS minimum and normalize measurement precision.
+    expect(Number((await close.boundingBox()).height.toFixed(3))).toBeGreaterThanOrEqual(44);
+    await dialog.locator('a').last().focus();await expect(close).toBeInViewport();
+    if(width===320||width===1440)await page.screenshot({path:info.outputPath(`disclaimer-${width}.png`)});
+    await close.click();await expect(trigger).toBeFocused();
+  }
+});
 test('map-first home keeps search and map visible with filters and results tucked away',async({page})=>{
   await page.goto('/');await expect(page.getByRole('region',{name:'Map',exact:true})).toBeVisible();
   await expect(page.locator('#station-list')).toBeHidden();await expect(page.locator('#station-filters')).toBeHidden();
-  const caption=page.locator('.header-caption');await expect(caption).toHaveText('Explore NOAA water levels, tide predictions and station conditions through an interactive map.');await expect(caption).toBeVisible();
+  const caption=page.locator('.header-caption');await expect(caption).toHaveText('Explore water levels, tide predictions and station conditions through an interactive map.');await expect(caption).toBeVisible();
   await expect(page.locator('.header-credit')).toHaveText('A Ruby on Rails demonstration by JoseWorks Technologies LLC.');
   await expect(page.getByRole('link',{name:'JoseWorks Technologies LLC',exact:true})).toHaveAttribute('href','https://www.joseworks.org');
   const footer=page.getByRole('contentinfo');await expect(footer).toContainText('Data provided by NOAA’s National Ocean Service');
+  await expect(page.locator('#noncommercial-notice')).toHaveText('Free, noncommercial demonstration · Not for navigation.');
   await expect(footer.getByRole('link',{name:'NOAA',exact:true})).toHaveAttribute('href','https://www.noaa.gov/');
   await expect(footer.getByRole('link',{name:'National Ocean Service',exact:true})).toHaveAttribute('href','https://oceanservice.noaa.gov/');
   await expect(footer.getByRole('link',{name:'Center for Operational Oceanographic Products and Services (CO-OPS)',exact:true})).toHaveAttribute('href','https://tidesandcurrents.noaa.gov/');
@@ -23,12 +62,13 @@ test('map-first home keeps search and map visible with filters and results tucke
   await page.getByRole('button',{name:'List',exact:true}).click();await expect(page.locator('#station-filters')).toBeHidden();await expect(page.locator('#station-list')).toBeVisible();
   await page.getByRole('button',{name:'Close station list',exact:true}).click();await expect(page.getByRole('button',{name:'List',exact:true})).toBeFocused();
 });
-test('compact station summary opens beside or below the map and tabs reflow charts',async({page})=>{
+test('station selection immediately shows the reading and water-level charts',async({page})=>{
   await page.goto('/');await select(page);
-  await expect(page.getByRole('tab',{name:'Now',exact:true})).toHaveAttribute('aria-selected','true');
-  await expect(page.locator('#view-tides')).toBeHidden();await expect(page.locator('#view-weather')).toBeHidden();
+  await expect(page.getByRole('tab',{name:'Tides',exact:true})).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#water-level-current')).toBeVisible();await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+  await expect(page.locator('#planning-products')).not.toHaveAttribute('open','');await expect(page.locator('#view-weather')).toBeHidden();
   await expect(page.locator('#station-heading')).toHaveText('San Francisco, CA');await expect(page.locator('#station-code')).toHaveText('NOAA 9414290');
-  await expect(page.locator('.station-attribution')).toHaveText('Data provided by NOAA’s National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS).');
+  await expect(page.locator('.station-attribution')).toHaveText('Free, noncommercial demonstration · Not for navigation. Data provided by NOAA’s National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS).');
   const map=await page.locator('#full_map').boundingBox(),panel=await page.locator('#station-panel').boundingBox();
   if(page.viewportSize().width>=900)expect(panel.x).toBeGreaterThan(map.x+map.width-2);else expect(panel.y).toBeGreaterThan(map.y+map.height-2);
   await page.getByRole('tab',{name:'Tides',exact:true}).click();await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
@@ -52,7 +92,7 @@ test('drawers close with Escape and short-screen panel expansion keeps the map r
 test('automatic updates preserve an open station detail and its focus in the compact panel',async({page})=>{
   await page.clock.install();let reports=0;page.on('request',r=>{if(r.url().includes('/report?'))reports++;});
   await page.goto('/?station=9414290');await expect(page.locator('.latest-reading')).toContainText('MLLW');
-  const summary=page.locator('#station-details > summary');await summary.click();await summary.focus();
+  await page.getByRole('tab',{name:'Now',exact:true}).click();const summary=page.locator('#station-details > summary');await summary.click();await summary.focus();
   await page.clock.fastForward(6*60000);await expect.poll(()=>reports).toBe(2);
   await expect(page.locator('#station-charts')).not.toHaveAttribute('aria-busy','true');await expect(page.locator('#station-details')).toHaveAttribute('open','');await expect(page.locator('#station-details > summary')).toBeFocused();
 });
@@ -106,12 +146,13 @@ async function fixturePhoto(page){await page.route(photoRoot+'*.jpg',r=>r.fulfil
 test('station photos load on demand with NOAA attribution and handle stations without photos',async({page})=>{
   await fixturePhoto(page);let photos=0;page.on('request',r=>{if(r.url().endsWith('/photo'))photos++;});
   await page.goto('/?station=9414290');await expect(page.locator('.latest-reading')).toContainText('MLLW');expect(photos).toBe(0);
-  await page.locator('#station-photo > summary').click();const image=page.locator('#station-photo img');
+  await page.getByRole('tab',{name:'Now',exact:true}).click();await page.locator('#station-photo > summary').click();const image=page.locator('#station-photo img');
   await expect(image).toHaveAttribute('src',photoRoot+'9414290A.jpg');await expect(image).toHaveJSProperty('naturalWidth',640);
   await expect(image).toHaveAttribute('alt',/San Francisco, CA.*9414290/);await expect(page.locator('#station-photo figcaption')).toContainText('not a live camera');
   await expect(page.getByRole('link',{name:'View all 6 photos at NOAA',exact:true})).toHaveAttribute('href','https://tidesandcurrents.noaa.gov/stationphotos.html?id=9414290');
   await page.locator('#station-photo > summary').click();await page.locator('#station-photo > summary').click();expect(photos).toBe(1);
   await page.getByLabel('Find a station',{exact:true}).fill('9099064');await page.locator('#station-results button[data-station-id="9099064"]').click();
+  await page.getByRole('tab',{name:'Now',exact:true}).click();
   await expect(page.locator('#station-photo')).not.toHaveAttribute('open','');await expect(image).toHaveCount(0);
   await page.locator('#station-photo > summary').click();await expect(page.locator('#station-photo-content')).toContainText('no published station photo');await expect(image).toHaveCount(0);
 });
@@ -119,15 +160,29 @@ test('photo service and image failures leave readings available and offer NOAA f
   let unavailable=true;await page.route('**/stations/9414290/photo',r=>unavailable?r.fulfill({status:503,json:{error:'Unavailable'}}):r.continue());
   await page.route(photoRoot+'*.jpg',r=>r.fulfill({status:404}));
   await page.goto('/?station=9414290');await expect(page.locator('.latest-reading')).toContainText('MLLW');
-  await page.locator('#station-photo > summary').click();await expect(page.locator('#station-photo-content')).toContainText('Station data remain available');
+  await page.getByRole('tab',{name:'Now',exact:true}).click();await page.locator('#station-photo > summary').click();await expect(page.locator('#station-photo-content')).toContainText('Station data remain available');
   unavailable=false;await page.getByRole('button',{name:'Retry station photo',exact:true}).click();await expect(page.locator('#station-photo-content')).toContainText('photo could not be loaded');
   await expect(page.locator('#station-photo img')).toHaveCount(0);await expect(page.getByRole('link',{name:'View all 6 photos at NOAA',exact:true})).toBeVisible();await expect(page.locator('.latest-reading')).toContainText('MLLW');
 });
 test('a delayed station photo cannot appear under a newer station',async({page})=>{
   let release;const barrier=new Promise(resolve=>{release=resolve;});let requested=false;
   await page.route('**/stations/9414290/photo',async r=>{requested=true;await barrier;await r.continue();});await fixturePhoto(page);
-  await page.goto('/?station=9414290');await expect(page.locator('.latest-reading')).toContainText('MLLW');await page.locator('#station-photo > summary').click();await expect.poll(()=>requested).toBe(true);
+  await page.goto('/?station=9414290');await expect(page.locator('.latest-reading')).toContainText('MLLW');await page.getByRole('tab',{name:'Now',exact:true}).click();await page.locator('#station-photo > summary').click();await expect.poll(()=>requested).toBe(true);
   await page.getByLabel('Find a station',{exact:true}).fill('9099064');await page.locator('#station-results button[data-station-id="9099064"]').click();
-  release();await page.locator('#station-photo > summary').click();await expect(page.locator('#station-photo-content')).toContainText('no published station photo');
+  release();await page.getByRole('tab',{name:'Now',exact:true}).click();await page.locator('#station-photo > summary').click();await expect(page.locator('#station-photo-content')).toContainText('no published station photo');
   await expect(page.locator('#station-heading')).toHaveText('Duluth, MN');await expect(page.locator('#station-photo img')).toHaveCount(0);
+});
+
+test('water-level defaults respect an explicit Now view after reload',async({page})=>{
+ await page.goto('/?station=9099064');
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+ await page.getByRole('tab',{name:'Now',exact:true}).click();
+ await expect(page).toHaveURL(/tab=now/);await page.reload();
+ await expect(page.getByRole('tab',{name:'Now',exact:true})).toHaveAttribute('aria-selected','true');
+ await expect(page.locator('#water-level-current')).toBeVisible();
+ await page.getByRole('tab',{name:'Weather',exact:true}).click();
+ await page.getByLabel('Find a station',{exact:true}).fill('9414290');
+ await page.locator('#station-results button[data-station-id="9414290"]').click();
+ await expect(page.getByRole('tab',{name:'Tides',exact:true})).toHaveAttribute('aria-selected','true');
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
 });

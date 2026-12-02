@@ -26,7 +26,8 @@
     byId('display-zone').value === 'utc' ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
   const date = (value, timeZone = zone()) => new Intl.DateTimeFormat(window.AppI18n.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(value));
   const isUk = station => station?.provider === 'environment_agency';
-  const quality = value => ({ p: tr('Preliminary'), v: tr('Verified') }[value] || tr('Quality not provided'));
+  const isCanada = station => station?.provider === 'chs';
+  const quality = value => ({ p: tr('Preliminary'), v: tr('Verified'), good: tr('Source QC passed'), unreviewed: tr('Not evaluated'), suspect: tr('Suspect value suppressed') }[value] || tr('Quality not provided'));
   const unit = () => (report?.units || byId('height-units').value) === 'metric' ? 'm' : 'ft';
   function element(tag, value, className) {
     const node = document.createElement(tag); node.textContent = tr(value);
@@ -107,7 +108,7 @@
       if (advanced) {
         const content = element('button', '●', `map-pin individual-pin${hasExtras ? ' extra-pin' : ''}`);
         content.type = 'button'; content.setAttribute('aria-label', title);
-        if (isUk(station)) {
+        if (isUk(station) || isCanada(station)) {
           content.classList.add('country-pin');
           const flag = document.createElement('img'); flag.src = markerUrl(station); flag.alt = '';
           flag.setAttribute('aria-hidden', 'true'); content.replaceChildren(flag);
@@ -126,11 +127,12 @@
   }
   function markerUrl(station) {
     const data = byId('full_map').dataset;
+    if (isCanada(station)) return highlighted(station) ? data.caExtraMarkerIcon : data.caMarkerIcon;
     return isUk(station) ? (highlighted(station) ? data.ukExtraMarkerIcon : data.ukMarkerIcon) :
       highlighted(station) ? data.extraMarkerIcon : data.markerIcon;
   }
   function markerIcon(station) {
-    if (isUk(station)) {
+    if (isUk(station) || isCanada(station)) {
       const size = station.station_id === selected?.station_id ? 40 : 30;
       return {url: markerUrl(station), scaledSize: new google.maps.Size(size, size * 1.3),
         anchor: new google.maps.Point(size / 2, size * 1.3)};
@@ -177,6 +179,7 @@
       infoWindow = new google.maps.InfoWindow({disableAutoPan: true});
       spread = window.StationSpread.create({map, host: byId('full_map'), label: stationLabel, extras: highlighted,
         select: station => selectStation(station, {preserveViewport: true})});
+      if (byId('station-network').value === 'canada' && !selected) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
       if (byId('station-network').value === 'uk' && !selected) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
       positionSelectedStation();
       if (locationPosition) {map.setCenter(locationPosition); map.setZoom(8);}
@@ -199,9 +202,9 @@
     savedFocus = document.activeElement; selected = station; report = null; window.StationPhotos.reset(station); window.StationExtras.reset(); window.StationHistory.reset(); updateStationZone();
     byId('station-panel').hidden = false; text('station-heading', stationLabel(station));
     configureProvider(station);
-    text('station-code', `${isUk(station) ? 'Environment Agency' : 'NOAA'} ${station.source_id || station.station_id}`); window.StationLayout.selected(station);
-    byId('noaa-station-link').href = isUk(station) ? station.source_url : `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.station_id)}`;
-    byId('noaa-station-link').textContent = isUk(station) ? tr('View this station at Environment Agency') : tr('View this station at NOAA');
+    text('station-code', `${isCanada(station) ? 'CHS' : isUk(station) ? 'Environment Agency' : 'NOAA'} ${station.source_code || station.source_id || station.station_id}`); window.StationLayout.selected(station);
+    byId('noaa-station-link').href = (isUk(station) || isCanada(station)) ? station.source_url : `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.station_id)}`;
+    byId('noaa-station-link').textContent = isCanada(station) ? tr('View this station at CHS') : isUk(station) ? tr('View this station at Environment Agency') : tr('View this station at NOAA');
     positionSelectedStation({preserveViewport});
     updateSelectedMarkers();
     const heading = byId('station-heading'), bounds = heading.getBoundingClientRect();
@@ -240,16 +243,16 @@
     pending?.abort(); const token = ++generation; pending = new AbortController();
     const updating = Boolean(report);
     if (!updating) {
-      clearChart(); byId('station-summary').replaceChildren(); byId('report-warnings').replaceChildren(); byId('measurement-rows').replaceChildren();
+      clearChart(); byId('water-level-current').replaceChildren(); byId('station-summary').replaceChildren(); byId('report-warnings').replaceChildren(); byId('measurement-rows').replaceChildren();
       byId('observations-table').hidden = true;
     }
     byId('retry-report').hidden = true;
     byId('station-charts').setAttribute('aria-busy', 'true');
-    text('report-status', updating ? tr('Updating station charts…') : isUk(selected) ? tr('Loading Environment Agency station data…') : tr('Loading NOAA station data…'));
+    text('report-status', updating ? tr('Updating station charts…') : isCanada(selected) ? tr('Loading Canadian station data…') : isUk(selected) ? tr('Loading Environment Agency station data…') : tr('Loading NOAA station data…'));
     byId('report-status').classList.remove('quiet-status');
     try {
       const params = new URLSearchParams({ hours: byId('history-hours').value, future_hours: byId('future-hours').value, units: byId('height-units').value });
-      const response = await fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal });
+      const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal });
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error(tr('Station data is unavailable. Please try again.'));
       const payload = await response.json();
       if (token !== generation) return;
@@ -290,7 +293,7 @@
       }
       const options = {
         chart: { type: 'line', animation: false, height: 300 }, title: { text: title },
-        subtitle: { text: tr`Past ${report.hours} hours · ${stationLabel(selected)}` }, time: { timezone: zone() },
+        subtitle: { text: window.StationCharts.text(tr`Past ${report.hours} hours · ${stationLabel(selected)}`) }, time: { timezone: zone() },
         xAxis: { type: 'datetime' }, yAxis: axes,
         tooltip: { xDateFormat: '%e %b %Y %H:%M', valueSuffix: ` ${units}` },
         credits: { enabled: false }, series
@@ -389,15 +392,17 @@
     if (latest) {
       reading.append(element('strong', `${window.AppI18n.number(latest.value, 2)} ${unit()}`), document.createTextNode(' '), element('span', tr`above ${report.datum} · ${quality(latest.quality)}`));
     } else reading.textContent = tr('No water-level observation available.');
-    summary.append(reading);
+    const current = byId('water-level-current'); current.replaceChildren(reading);
     if (latest) {
-      const age = element('p', ''); age.id = 'reading-age'; summary.append(age);
+      const age = element('p', ''); age.id = 'reading-age'; current.append(age);
       const freshness = element('p', '', 'report-warning'); freshness.id = 'reading-freshness';
       freshness.setAttribute('role', 'status'); warnings.append(freshness); updateFreshness();
     }
     if (report.datum) summary.append(element('p', tr`Height reference: ${report.datum} · Times: ${zone()}`, 'muted'));
     if (isUk(selected)) summary.append(element('p', report.datum === 'ODN' ? 'Sea-level elevation relative to Ordnance Datum Newlyn (ODN), not height above the seabed or predicted tide. Measurements are 15-minute means; quality is not supplied by this feed.' : 'Sea level relative to the station local datum. Measurements are 15-minute means; quality is not supplied by this feed.', 'datum-explanation'));
     if (isUk(selected) && selected.source_status === 'not supplied') summary.append(element('p', 'The catalog does not supply an operating status for this gauge. Use the observation timestamp to check current availability.', 'muted'));
+    if (isCanada(selected)) summary.append(element('p', tr('Canadian values use this station’s CHS chart datum (CD). No conversion to NOAA MLLW, UK ODN or a geodetic elevation has been applied.'), 'datum-explanation'));
+    if (isCanada(selected) && report.public_notice) summary.append(element('p', report.public_notice, 'report-warning'));
     if (report.datum === 'IGLD') {
       summary.append(element('p', tr('Lake-surface elevation relative to the International Great Lakes Datum (IGLD), rather than tide height. The variation below shows how much the water rose and fell during the selected period.'), 'datum-explanation'));
     }
@@ -426,7 +431,7 @@
         data: name === tr('Observed water level') ? observedPoints(values) : values.map(point => [point.timestamp, point.value]), connectNulls: false }));
     if (series.length) {
       const options = {
-        chart: { type: 'line', animation: false }, title: { text: stationLabel(selected) },
+        chart: { type: 'line', animation: false }, title: { text: window.StationCharts.text(stationLabel(selected)) },
         subtitle: { text: tr`Past ${report.hours} hours · Source: ${report.source_name || 'NOAA CO-OPS'}` }, time: { timezone: zone() },
         xAxis: { type: 'datetime' }, yAxis: { title: { text: `${report.datum === 'IGLD' ? tr('Lake-level elevation') : tr('Water level')} (${unit()}, ${report.datum})` } },
         tooltip: { xDateFormat: '%e %b %Y %H:%M', valueSuffix: ` ${unit()}` },
@@ -491,13 +496,30 @@
     } catch (_) { finish(tr('Location is unavailable. Try again or search by name or state.')); }
   }
   function updateAttribution() {
-    byId('uk-attribution').hidden = byId('station-network').value === 'noaa' && !isUk(selected);
+    byId('noaa-attribution').hidden = !stations.some(station => !station.provider || station.provider === 'noaa') && !(selected && (!selected.provider || selected.provider === 'noaa'));
+    byId('uk-attribution').hidden = !stations.some(isUk) && !isUk(selected);
+    const canadian = stations.some(isCanada) || isCanada(selected);
+    byId('chs-attribution').hidden = !canadian;
+    const notice = byId('chs-notice');
+    if (!canadian && notice.open) notice.close();
+    if (canadian && !notice.dataset.shown && !byId('site-notice').open) {
+      notice.dataset.shown = 'true';
+      let seen = false; try {seen = sessionStorage.getItem('chs-notice-2023-08-14') === 'seen';} catch (_) {}
+      if (!seen) {notice.showModal(); try {sessionStorage.setItem('chs-notice-2023-08-14', 'seen');} catch (_) {}}
+    }
   }
   function configureProvider(station) {
     updateAttribution();
-    const uk = isUk(station);
-    for (const id of ['planning-control', 'planning-products', 'forecast-products', 'station-photo', 'tab-weather']) byId(id).hidden = uk;
+    const uk = isUk(station), canadian = isCanada(station);
+    byId('tab-weather').textContent = canadian ? tr('More data') : tr('Weather');
+    byId('nearby-buoys').hidden = uk || canadian;
+    byId('weather-description').hidden = canadian;
+    byId('weather-description').textContent = canadian ? tr('Available additional CHS station products.') : tr('Available station measurements and nearby buoy observations.');
+    byId('station-photo').hidden = uk || canadian;
+    byId('forecast-products').hidden = uk || canadian;
+    for (const id of ['planning-control', 'planning-products', 'tab-weather']) byId(id).hidden = uk;
     byId('uk-products-note').hidden = !uk;
+    byId('planning-products').querySelector('summary').textContent = tr('Future tides & observed difference');
     const hours = byId('history-hours');
     for (const option of hours.options) {
       if (['672','720'].includes(option.value)) option.hidden = option.disabled = uk ? option.value === '720' : option.value === '672';
@@ -508,7 +530,7 @@
   async function loadCatalog(initialId) {
     const token = ++catalogGeneration, network = byId('station-network').value;
     try {
-      const response = await fetch(network === 'noaa' ? '/stations.json' : `/stations.json?${new URLSearchParams({network})}`);
+      const response = await window.StationRequests.fetch(network === 'noaa' ? '/stations.json' : `/stations.json?${new URLSearchParams({network})}`);
       if (!response.ok) throw Error('Catalog unavailable');
       const payload = await response.json(); if (token !== catalogGeneration) return;
       stations = payload.stations; byId('catalog-alert').hidden = true;
@@ -523,6 +545,7 @@
       }
       const initial = stations.find(station => station.station_id === initialId);
       if (initial) selectStation(initial);
+      if (network === 'canada' && !selected && map) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
       if (network === 'uk' && !selected && map) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
     } catch (_) {
       if (token !== catalogGeneration) return;
@@ -538,6 +561,10 @@
       const value = params.get(key); if ([...byId(id).options].some(o => o.value === value)) byId(id).value = value;
     }
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
+    if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
+    byId('open-chs-notice').addEventListener('click', () => byId('chs-notice').showModal());
+    byId('open-site-notice').addEventListener('click', () => byId('site-notice').showModal());
+    byId('site-notice').addEventListener('close', updateAttribution);
     byId('station-network').addEventListener('change', () => {updateUrl(); loadCatalog();});
     byId('station-search').addEventListener('input', () => { visibleCount = 100; renderResults(); });
     byId('station-layer').addEventListener('change', () => { visibleCount = 100; renderResults(); updateUrl(); });
