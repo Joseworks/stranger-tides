@@ -36,7 +36,9 @@ test('footer disclaimer fits phone, tablet and desktop with reachable touch cont
     expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     const close=dialog.getByRole('button');await expect(close).toBeInViewport();
-    expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await close.evaluate(el=>parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
+    // Firefox can report a 44px box as 43.999992px; retain the CSS minimum and normalize measurement precision.
+    expect(Number((await close.boundingBox()).height.toFixed(3))).toBeGreaterThanOrEqual(44);
     await dialog.locator('a').last().focus();await expect(close).toBeInViewport();
     if(width===320||width===1440)await page.screenshot({path:info.outputPath(`disclaimer-${width}.png`)});
     await close.click();await expect(trigger).toBeFocused();

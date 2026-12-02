@@ -18,6 +18,7 @@
 //= require station_charts
 //= require station_layout
 //= require station_photos
+//= require station_requests
 //= require station_history
 //= require canadian_products
 //= require station_extras

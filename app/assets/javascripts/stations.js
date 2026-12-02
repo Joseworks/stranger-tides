@@ -252,7 +252,7 @@
     byId('report-status').classList.remove('quiet-status');
     try {
       const params = new URLSearchParams({ hours: byId('history-hours').value, future_hours: byId('future-hours').value, units: byId('height-units').value });
-      const response = await fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal });
+      const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal });
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error(tr('Station data is unavailable. Please try again.'));
       const payload = await response.json();
       if (token !== generation) return;
@@ -530,7 +530,7 @@
   async function loadCatalog(initialId) {
     const token = ++catalogGeneration, network = byId('station-network').value;
     try {
-      const response = await fetch(network === 'noaa' ? '/stations.json' : `/stations.json?${new URLSearchParams({network})}`);
+      const response = await window.StationRequests.fetch(network === 'noaa' ? '/stations.json' : `/stations.json?${new URLSearchParams({network})}`);
       if (!response.ok) throw Error('Catalog unavailable');
       const payload = await response.json(); if (token !== catalogGeneration) return;
       stations = payload.stations; byId('catalog-alert').hidden = true;

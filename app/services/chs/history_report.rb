@@ -18,13 +18,17 @@ module Chs
     end
 
     def call
+      @warnings = []
+      @transport_error = nil
       first = @first.beginning_of_day.utc
-      last = [(@last + 1).beginning_of_day.utc, Time.at((Time.current.to_i / 900) * 900).utc].min
+      last = [@last.end_of_day.utc, Time.at((Time.current.to_i / 900) * 900).utc].min
       source_resolution = @resolution == 'hourly' ? 'SIXTY_MINUTES' : 'FIFTEEN_MINUTES'
       observations = read_available('wlo', first, last, source_resolution)
       predictions = read_available('wlp', first, last, source_resolution)
+      raise @transport_error if @transport_error && observations.empty? && predictions.empty?
+
       { station: @station, units: @units, datum: @station['datum'], observations:, predictions:,
-        differences: Series.differences(observations, predictions), warnings: [],
+        differences: Series.differences(observations, predictions), warnings: @warnings,
         fetched_at: Time.current.utc.iso8601,
         source_name: 'Canadian Hydrographic Service', source_url: @station['source_url'],
         window: { begin_date: @first.iso8601, end_date: @last.iso8601, resolution: @resolution,
@@ -38,6 +42,10 @@ module Chs
       return [] unless @station.fetch('series').any? { |series| series['code'] == code }
 
       @reader.read(code, first, last, resolution:)
+    rescue Noaa::Unavailable => e
+      @transport_error = e
+      @warnings << { product: code == 'wlo' ? 'observations' : 'predictions', message: e.message }
+      []
     end
 
     def parse(value)

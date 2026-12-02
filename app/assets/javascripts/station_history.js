@@ -85,7 +85,7 @@
     byId('history-export').disabled = true; byId('history-results').setAttribute('aria-busy','true');
     byId('history-status').textContent = state.selected.provider === 'chs' ? tr('Loading Canadian historical water levels…') : state.selected.provider === 'environment_agency' ? tr('Loading fixed-date Environment Agency water levels…') : tr('Loading fixed-date NOAA water levels…');
     try {
-      const response = await fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/history?${params}`, {signal: controller.signal});
+      const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/history?${params}`, {signal: controller.signal});
       if (!response.headers.get('content-type')?.includes('application/json')) throw Error(tr('Historical data are unavailable. Try again.'));
       const payload = await response.json(); if (token !== version) return;
       if (!response.ok) throw Error(payload.error || tr('Historical data are unavailable.'));

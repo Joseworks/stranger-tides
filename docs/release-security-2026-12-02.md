@@ -30,3 +30,18 @@ See [the source-based CHS review](chs-licence-review-2026-12-02.md) for primary 
 The first local pass completed 170 Rails examples, 56 focused desktop/phone browser checks, and RuboCop over 95 files without failures/offenses. A visual review then corrected the previously untranslated Close label; all four focused language/responsive desktop/phone checks then passed again after that correction. Final exact-head CI, independent review, real staging acceptance and production promotion are still pending at this checkpoint. Do not present this checkpoint as merge approval.
 
 Physical Safari/iOS and Brave/Android testing, screen-reader testing, and native browser zoom remain unperformed. Automated layout/keyboard checks and browser emulation do not establish full WCAG conformance or physical-device acceptance.
+
+## Review fixes after resuming
+
+The four medium Copilot findings were confirmed against the code and fixed:
+
+| Finding | Fix and verification |
+| --- | --- |
+| Extra/model refresh destroys compatible charts | Separate product identity from refresh revision; retain compatible results/chart instances through pending and failed replacements. Errors explicitly state that previous charts remain and offer retry. Desktop/phone tests retain the same chart, zoom and hidden-series state through pending, failed and recovered refreshes. |
+| Midnight outside selected history dates | End historical requests at the selected UTC day's end, capped by the latest current observation interval. A request regression includes the start/end day's valid samples and rejects the following midnight. |
+| Prediction failure discards observations | Read published streams independently and return surviving data with warnings. All-stream transport failure remains an error, preserving existing historical-error handling. Regressions cover each partial failure and complete failure. |
+| Concurrent Canadian loads contend for the source budget | A per-page request queue serializes Canadian catalogs/reports/history/products; non-Canadian requests are unchanged. Queued cancelled requests are skipped. In-flight Canadian requests finish before the next begins so a client abort cannot free the queue while the server still holds its lock. Existing server rate limits/TLS are unchanged. Cold history deep-link and stale-product-selection browser tests pass. |
+
+The previous Firefox failure was measurement precision: a 44px Close target was reported as 43.99999237060547px. The test now checks computed CSS minimum height remains at least 44px and rounds bounding-box measurement to 0.001px; no actual touch-size requirement was reduced.
+
+Local validation after these fixes: 174 Rails examples pass (95.78% line / 81.77% branch coverage), all 62 Canadian/layout desktop/phone browser checks pass, and RuboCop over 95 files passes. Full Linux CI and an independent re-review of the new head remain required. No production deployment has occurred at this checkpoint. Physical-device, screen-reader and native-zoom limitations above remain unchanged.

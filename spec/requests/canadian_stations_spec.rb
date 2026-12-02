@@ -68,6 +68,47 @@ RSpec.describe 'Canadian station explorer' do
     expect(WebMock).not_to have_requested(:get, /api-iwls/)
   end
 
+  it 'includes the selected UTC day but excludes midnight on the following day' do
+    travel_to Time.utc(2026, 12, 2, 12)
+    times = %w[2026-11-30T23:45:00Z 2026-12-01T00:00:00Z 2026-12-01T23:45:00Z 2026-12-02T00:00:00Z]
+    allow(self).to receive(:chs_points).and_return(times.map do |time|
+      { eventDate: time, value: 1.0, qcFlagCode: '1' }
+    end)
+    get '/stations/chs-07735/history', params: { begin_date: '2026-12-01', end_date: '2026-12-01' }
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['observations'].pluck('time')).to eq(times[1..2])
+    expect(response.parsed_body['predictions'].pluck('time')).to eq(times[1..2])
+  end
+
+  it 'retains historical observations with a warning when predictions fail' do
+    stub_request(:get, %r{api-iwls.*?/data})
+      .with(query: hash_including('time-series-code' => 'wlp')).to_return(status: 503)
+    get '/stations/chs-07735/history', params: { begin_date: '2026-11-30', end_date: '2026-12-01' }
+    expect(response).to have_http_status(:ok)
+    data = response.parsed_body
+    expect(data['observations'].size).to eq(4)
+    expect(data['predictions']).to eq([])
+    expect(data['differences'].pluck('value')).to all(be_nil)
+    expect(data['warnings']).to include(hash_including('product' => 'predictions'))
+  end
+
+  it 'retains predictions with a warning when historical observations fail' do
+    stub_request(:get, %r{api-iwls.*?/data})
+      .with(query: hash_including('time-series-code' => 'wlo')).to_return(status: 503)
+    get '/stations/chs-07735/history', params: { begin_date: '2026-11-30', end_date: '2026-12-01' }
+    expect(response).to have_http_status(:ok)
+    data = response.parsed_body
+    expect(data['observations']).to eq([])
+    expect(data['predictions'].size).to eq(4)
+    expect(data['warnings']).to include(hash_including('product' => 'observations'))
+  end
+
+  it 'returns an error if every available historical stream fails' do
+    stub_request(:get, %r{api-iwls.*?/data}).to_return(status: 503)
+    get '/stations/chs-07735/history', params: { begin_date: '2026-11-30', end_date: '2026-12-01' }
+    expect(response).to have_http_status(:service_unavailable)
+  end
+
   it 'shows the noncommercial purpose and the complete CHS non-endorsement notice' do
     get '/'
     page = response.parsed_body

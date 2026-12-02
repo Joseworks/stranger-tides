@@ -5,24 +5,26 @@
   const byId = id => document.getElementById(id);
   const charts = new Map();
   let state;
-  const slot = () => ({version:0, request:null, key:null, result:null, error:null});
+  const slot = () => ({version:0, request:null, key:null, identity:null, result:null, error:null});
   const extra = slot(), model = slot();
   function node(tag, text = '') {const el=document.createElement(tag);el.textContent=text;return el;}
   function block(parent,id,tag='div') {
     let el=byId(id);if(!el){el=node(tag);el.id=id;parent.append(el);}return el;
   }
-  function clear(target) {
-    target.version++;target.request?.abort();target.request=null;target.key=null;target.result=null;target.error=null;
+  function clear(target, retain = false) {
+    target.version++;target.request?.abort();target.request=null;target.key=null;target.error=null;
+    if(!retain){target.identity=null;target.result=null;}
   }
   function productKey(code,hours) {
-    return [state.selected.station_id,state.report.units,hours,code,state.revision].join(':');
+    return [state.selected.station_id,state.report.units,hours,code].join(':');
   }
   async function load(target,code,hours,render) {
-    const key=productKey(code,hours);if(target.key===key)return;
-    clear(target);target.key=key;const version=target.version,controller=new AbortController();target.request=controller;render();
+    const identity=productKey(code,hours),key=`${identity}:${state.revision}`;if(target.key===key)return;
+    clear(target,target.identity===identity);target.identity=identity;target.key=key;
+    const version=target.version,controller=new AbortController();target.request=controller;render();
     try {
       const params=new URLSearchParams({product:code,units:state.report.units,hours});
-      const response=await fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/product?${params}`,{signal:controller.signal});
+      const response=await window.StationRequests.fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/product?${params}`,{signal:controller.signal});
       const payload=await response.json();if(target.version!==version)return;
       if(!response.ok)throw Error(payload.error||tr('Canadian product is unavailable.'));
       target.result=payload;
@@ -58,17 +60,23 @@
     parent.querySelector('.product-retry')?.remove();
     if(!extra.result) {
       draw(parent,'canadian-product-chart','','',[]);byId('canadian-product-rows').replaceChildren();
-      status.textContent=extra.error||tr('Loading selected Canadian product…');
-      if(extra.error){const retry=node('button',tr('Retry additional products'));retry.className='product-retry';retry.type='button';retry.onclick=()=>{clear(extra);loadExtra();};parent.append(retry);}return;
+      status.textContent=tr('Loading selected Canadian product…');
+    } else {
+      const result=extra.result;
+      draw(parent,'canadian-product-chart',result.title,`${result.units}${result.datum?`, ${result.datum}`:''}`,result.points,result.units==='°'||/events|hilo|bores/.test(result.product));
+      const body=byId('canadian-product-rows');body.replaceChildren();
+      result.points.slice(0,500).forEach(point=>{
+        const row=node('tr');
+        [state.date(point.time),point.value===null?tr('Missing'):window.AppI18n.number(point.value),({v:tr('Verified'),good:tr('Source QC passed'),unreviewed:tr('Not evaluated'),suspect:tr('Suspect value suppressed')})[point.quality]||tr('Quality not provided'),point.flags||''].forEach(value=>row.append(node('td',value)));body.append(row);
+      });
+      status.textContent=tr`Loaded ${result.points.length} source measurements. Times: ${state.zone()}.`;
     }
-    const result=extra.result;
-    draw(parent,'canadian-product-chart',result.title,`${result.units}${result.datum?`, ${result.datum}`:''}`,result.points,result.units==='°'||/events|hilo|bores/.test(result.product));
-    const body=byId('canadian-product-rows');body.replaceChildren();
-    result.points.slice(0,500).forEach(point=>{
-      const row=node('tr');
-      [state.date(point.time),point.value===null?tr('Missing'):window.AppI18n.number(point.value),({v:tr('Verified'),good:tr('Source QC passed'),unreviewed:tr('Not evaluated'),suspect:tr('Suspect value suppressed')})[point.quality]||tr('Quality not provided'),point.flags||''].forEach(value=>row.append(node('td',value)));body.append(row);
-    });
-    status.textContent=tr`Loaded ${result.points.length} source measurements. Times: ${state.zone()}.`;
+    if(extra.request&&extra.result)status.textContent=tr('Updating station charts…');
+    if(extra.error){
+      status.textContent=`${extra.error}${extra.result?tr(' Previous charts are still displayed.'):''}`;
+      const retry=node('button',tr('Retry additional products'));retry.className='product-retry';retry.type='button';
+      retry.onclick=()=>{clear(extra,true);loadExtra();};parent.append(retry);
+    }
   }
   function loadExtra() {
     const select=byId('canadian-product-select');if(!state||!select||byId('view-weather').hidden)return;
@@ -96,8 +104,10 @@
     byId('retry-canadian-model')?.remove();
     const data=model.result;
     draw(parent,'canadian-model-forecast',data?.title||'',data?`${data.units}, ${data.datum}`:'',data?.points||[]);
-    status.textContent=model.error||(data?(data.points.some(p=>p.value!==null)?tr`Loaded ${data.points.length} source measurements. Times: ${state.zone()}.`:tr('No water-level model forecast is available for this station or period.')):tr('Loading water-level model forecast…'));
-    if(model.error){const retry=node('button',tr('Retry forecast'));retry.id='retry-canadian-model';retry.type='button';retry.onclick=()=>{clear(model);planning();};parent.append(retry);}
+    status.textContent=model.error?`${model.error}${data?tr(' Previous charts are still displayed.'):''}`:
+      model.request&&data?tr('Updating station charts…'):
+      data?(data.points.some(p=>p.value!==null)?tr`Loaded ${data.points.length} source measurements. Times: ${state.zone()}.`:tr('No water-level model forecast is available for this station or period.')):tr('Loading water-level model forecast…');
+    if(model.error){const retry=node('button',tr('Retry forecast'));retry.id='retry-canadian-model';retry.type='button';retry.onclick=()=>{clear(model,true);planning();};parent.append(retry);}
   }
   function planning() {
     if(!state)return;
@@ -116,7 +126,7 @@
     if(!forecast){status.textContent=tr('No water-level model forecast is available for this station or period.');return;}
     const description=block(parent,'canadian-model-note','p');description.className='muted';description.textContent=tr('Model forecasts are not astronomical tide predictions.');
     if(!state.report.future_hours){clear(model);draw(parent,'canadian-model-forecast','','',[]);status.textContent=tr('Choose a planning period to view the water-level model forecast.');return;}
-    if(model.key&&model.key!==productKey(forecast.code,state.report.future_hours))clear(model);
+    if(model.identity&&model.identity!==productKey(forecast.code,state.report.future_hours))clear(model);
     if(details.open&&!byId('view-tides').hidden){load(model,forecast.code,state.report.future_hours,showModel);showModel();}
     else if(!model.result)status.textContent=tr('Expand this section to load the available water-level model forecast.');
   }
@@ -125,7 +135,7 @@
     reset(){clear(extra);clear(model);state=null;charts.forEach(chart=>chart.destroy());charts.clear();byId('canadian-products')?.remove();byId('planning-products').ontoggle=null;},
     update(value){
       state=value;if(!byId('canadian-products'))buildProductSelector();
-      const select=byId('canadian-product-select');if(select&&extra.key&&extra.key!==productKey(select.value,state.report.hours))clear(extra);
+      const select=byId('canadian-product-select');if(select&&extra.identity&&extra.identity!==productKey(select.value,state.report.hours))clear(extra);
       byId('planning-products').ontoggle=planning;planning();loadExtra();if(extra.result)showExtra();
     }
   };

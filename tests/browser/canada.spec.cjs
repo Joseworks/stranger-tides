@@ -169,10 +169,63 @@ test('a delayed automatic product cannot replace a later dropdown selection',asy
  await page.goto('/?network=canada&station=chs-15520');await closeNotice(page);
  await page.locator('#tab-weather').click();await expect(page.locator('#canadian-product-status')).toContainText('Loading');
  await page.locator('#canadian-product-select').selectOption('wlf-spine');
- await expect(page.locator('#canadian-product-chart .highcharts-title')).toContainText('SPINE');
+ await expect(page.locator('#canadian-product-select')).toHaveValue('wlf-spine');
  release();await finished;
  await expect(page.locator('#canadian-product-select')).toHaveValue('wlf-spine');
  await expect(page.locator('#canadian-product-chart .highcharts-title')).toContainText('SPINE');
+});
+
+test('Canadian history deep links serialize cold loads instead of contending for the source budget',async({page})=>{
+ let active=0,overlap=false,release;const barrier=new Promise(resolve=>{release=resolve;});
+ let started;const firstStarted=new Promise(resolve=>{started=resolve;});
+ await page.route('**/stations/chs-07735/**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(!/\/(history|report)$/.test(path)){await route.continue();return;}
+  if(active){overlap=true;await route.fulfill({status:503,json:{error:'Concurrent Canadian request'}});return;}
+  active++;started();await barrier;const response=await route.fetch();active--;await route.fulfill({response});
+ });
+ const today=new Date().toISOString().slice(0,10);
+ await page.goto(`/?network=canada&station=chs-07735&tab=history&begin_date=${today}&end_date=${today}`);
+ await firstStarted;await closeNotice(page);release();
+ await expect(page.locator('#history-status')).toContainText('Historical data loaded.');
+ await expect(page.locator('#report-status')).toContainText('Station data loaded.');
+ await expect(page.locator('#history-export')).toBeEnabled();expect(overlap).toBe(false);
+});
+
+for(const model of [false,true])test(`Canadian ${model?'model':'extra'} charts survive pending and failed refreshes with their view intact`,async({page})=>{
+ await page.clock.install();let mode='initial',release,started;
+ const barrier=new Promise(resolve=>{release=resolve;});const pending=new Promise(resolve=>{started=resolve;});
+ const station=model?'chs-11500':'chs-15520',id=model?'canadian-model-forecast':'canadian-product-chart';
+ const status=model?'#canadian-model-status':'#canadian-product-status';
+ await page.route(`**/stations/${station}/product?*`,async route=>{
+  if(mode==='pending'){started();await barrier;}
+  if(mode==='fail'){await route.fulfill({status:503,json:{error:'Source temporarily unavailable'}});return;}
+  await route.continue();
+ });
+ await page.goto(`/?network=canada&station=${station}`);await closeNotice(page);
+ if(model)await page.locator('#planning-products > summary').click();else await page.locator('#tab-weather').click();
+ await expect(page.locator(`#${id} .highcharts-container`)).toBeVisible();
+ const original=await page.evaluate(id=>{
+  const c=Highcharts.charts.find(c=>c?.renderTo.id===id);window.retainedCanadianChart=c;
+  const axis=c.xAxis[0],{dataMin,dataMax}=axis.getExtremes();axis.update({minRange:0},false);
+  axis.setExtremes(dataMin+1000,dataMax-1000,true,false);c.series[0].setVisible(false);
+  return {min:axis.getExtremes().userMin,max:axis.getExtremes().userMax};
+ },id);
+ const view=()=>page.evaluate(id=>{
+  const c=Highcharts.charts.find(c=>c?.renderTo.id===id),axis=c?.xAxis[0].getExtremes();
+  return {same:c===window.retainedCanadianChart,min:axis?.userMin,max:axis?.userMax,visible:c?.series[0].visible};
+ },id);
+ mode='pending';await page.clock.fastForward(6*60000);await pending;
+ await expect(page.locator(status)).toContainText('Updating');
+ expect(await view()).toEqual({same:true,...original,visible:false});
+ release();await expect(page.locator(status)).toContainText('Loaded');
+ expect(await view()).toEqual({same:true,...original,visible:false});
+ mode='fail';await page.clock.fastForward(6*60000);
+ await expect(page.locator(status)).toContainText('Previous charts are still displayed.');
+ expect(await view()).toEqual({same:true,...original,visible:false});
+ mode='recover';await page.getByRole('button',{name:model?'Retry forecast':'Retry additional products',exact:true}).click();
+ await expect(page.locator(status)).toContainText('Loaded');
+ expect(await view()).toEqual({same:true,...original,visible:false});
 });
 test('forecast errors offer retry and empty forecasts show a clear message',async({page})=>{
  let mode='error';
