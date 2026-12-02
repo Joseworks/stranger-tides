@@ -3,7 +3,7 @@
   'use strict';
   const tr = (...args) => window.AppI18n.t(...args);
   const byId = id => document.getElementById(id), views = ['now','tides','weather','history'];
-  let view = 'now', drawer, lastStation;
+  let view = 'tides', drawer, lastStation, linkedStation, firstSelection = true;
   const positions = new Map();
   function reflow() {
     requestAnimationFrame(() => (window.Highcharts?.charts || []).filter(c => c && c.renderTo.offsetParent !== null).forEach(c => c.reflow()));
@@ -25,7 +25,7 @@
   }
   function showView(name, focus = false) {
     if (!views.includes(name)) return;
-    if (byId(`tab-${name}`).hidden) name = 'now';
+    if (byId(`tab-${name}`).hidden) name = 'tides';
     const body = byId('station-panel').querySelector('.station-body'), changed = view !== name;
     if (changed) positions.set(view, body.scrollTop);
     view = name;
@@ -34,17 +34,20 @@
       const tab = byId(`tab-${value}`); tab.setAttribute('aria-selected',String(value === name)); tab.tabIndex = value === name ? 0 : -1;
     });
     const url = new URL(location.href);
-    if (name === 'now') url.searchParams.delete('tab'); else url.searchParams.set('tab',name);
+    url.searchParams.set('tab',name);
+    byId('water-level-current').hidden = !['now','tides'].includes(name);
     history.replaceState(null,'',url);
     if (name === 'history') byId('historical-explorer').open = true;
     if (focus) byId(`tab-${name}`).focus({preventScroll:true});
     byId('station-panel').dataset.view = name; reflow();
+    document.dispatchEvent(new CustomEvent('station:view-changed',{detail:{view:name}}));
     if (changed) body.scrollTop = positions.get(name) || 0;
   }
   document.addEventListener('DOMContentLoaded', () => {
     if (!byId('station-explorer')) return;
     const params = new URLSearchParams(location.search), initial = params.get('tab');
-    view = views.includes(initial) ? initial : params.has('begin_date') ? 'history' : 'now';
+    linkedStation = params.get('station');
+    view = views.includes(initial) ? initial : params.has('begin_date') ? 'history' : 'tides';
     ['filters','list'].forEach(name => byId(`toggle-${name}`).addEventListener('click', () => drawer === name ? closeDrawer() : openDrawer(name)));
     document.querySelectorAll('[data-close-drawer]').forEach(button => button.addEventListener('click', () => closeDrawer(true)));
     document.querySelectorAll('.drawer').forEach(panel => panel.addEventListener('keydown', event => {
@@ -77,6 +80,8 @@
     showView, openDrawer, reflow,
     selected(station) {
       closeDrawer(); byId('station-explorer').classList.add('has-station');
+      if (lastStation !== station.station_id && !(firstSelection && linkedStation === station.station_id)) view = 'tides';
+      firstSelection = false;
       if (lastStation !== station.station_id) {positions.clear(); byId('station-panel').querySelector('.station-body').scrollTop = 0;}
       lastStation = station.station_id; showView(view);
     },

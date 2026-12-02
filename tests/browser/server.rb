@@ -18,6 +18,7 @@ offline_chs_budget.define_singleton_method(:synchronize) { |&block| block.call }
 Chs::RequestBudget.define_singleton_method(:new) { |**_options| offline_chs_budget }
 chs_fixture_root = Rails.root.join('spec/fixtures/files')
 chs_rows = JSON.parse(chs_fixture_root.join('chs_stations.json').read)
+chs_rows << JSON.parse(chs_fixture_root.join('chs_collingwood.json').read)
 chs_metadata = JSON.parse(chs_fixture_root.join('chs_vancouver_metadata.json').read)
 chs_base = Chs::Client::ORIGIN + Chs::Client::ROOT
 WebMock.stub_request(:get, "#{chs_base}/stations").to_return(body: chs_rows.to_json)
@@ -26,6 +27,7 @@ WebMock.stub_request(:get, "#{chs_base}/phenomena")
 WebMock.stub_request(:get, %r{#{chs_base}/stations/[a-f0-9]{24}/metadata}).to_return do |request|
   id = request.uri.path.split('/')[-2]
   body = chs_metadata.merge('id' => id)
+  body['timeZoneCode'] = 'Canada/Eastern' if id == chs_rows.last['id']
   { body: body.to_json }
 end
 WebMock.stub_request(:get, %r{#{chs_base}/stations/[a-f0-9]{24}/data}).to_return do |request|
@@ -36,7 +38,9 @@ WebMock.stub_request(:get, %r{#{chs_base}/stations/[a-f0-9]{24}/data}).to_return
     { eventDate: (now - ((3 - i) * 15).minutes).iso8601, value:,
       qcFlagCode: i == 1 ? '3' : '1', reviewed: false }
   end
-  rows << { eventDate: (now + 1.hour).iso8601, value: 0.6096, qcFlagCode: '2' } if code == 'wlp'
+  rows << { eventDate: (now + 1.hour).iso8601, value: 0.6096, qcFlagCode: '2' } if code.start_with?(
+    'wlp', 'wlf'
+  )
   { body: rows.to_json }
 end
 

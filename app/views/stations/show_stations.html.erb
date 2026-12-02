@@ -66,20 +66,21 @@
       <div class="panel-actions"><button id="expand-station" type="button" aria-expanded="false" aria-label="<%= ui("Expand station panel") %>">⌃</button><button id="close-station" type="button" aria-label="<%= ui("Close station details") %>">×</button></div>
     </div>
     <div class="station-tabs" role="tablist" aria-label="<%= ui("Station report views") %>">
-      <button type="button" id="tab-now" role="tab" aria-selected="true" aria-controls="view-now" data-view="now"><%= ui("Now") %></button>
-      <button type="button" id="tab-tides" role="tab" aria-selected="false" aria-controls="view-tides" tabindex="-1" data-view="tides"><%= ui("Tides") %></button>
+      <button type="button" id="tab-now" role="tab" aria-selected="false" aria-controls="view-now" tabindex="-1" data-view="now"><%= ui("Now") %></button>
+      <button type="button" id="tab-tides" role="tab" aria-selected="true" aria-controls="view-tides" data-view="tides"><%= ui("Tides") %></button>
       <button type="button" id="tab-weather" role="tab" aria-selected="false" aria-controls="view-weather" tabindex="-1" data-view="weather"><%= ui("Weather") %></button>
       <button type="button" id="tab-history" role="tab" aria-selected="false" aria-controls="view-history" tabindex="-1" data-view="history"><%= ui("History") %></button>
     </div>
     <div class="station-body">
       <p id="report-status" role="status" aria-live="polite"></p><button id="retry-report" type="button" hidden><%= ui("Retry station data") %></button>
       <div id="report-warnings" aria-live="polite"></div>
-      <section id="view-now" role="tabpanel" aria-labelledby="tab-now" tabindex="0">
+      <div id="water-level-current"></div>
+      <section id="view-now" role="tabpanel" aria-labelledby="tab-now" tabindex="0" hidden>
         <div id="station-summary"></div>
         <button id="open-tides" class="text-action" type="button"><%= ui("View water levels →") %></button>
         <details id="station-photo" class="secondary-details"><summary><%= ui("Station photo") %></summary><div id="station-photo-content" aria-live="polite"></div></details>
       </section>
-      <section id="view-tides" role="tabpanel" aria-labelledby="tab-tides" tabindex="0" hidden>
+      <section id="view-tides" role="tabpanel" aria-labelledby="tab-tides" tabindex="0">
         <div class="range-controls"><label><%= ui("History") %> <select id="history-hours" aria-label="<%= ui("History") %>"><option value="24"><%= ui("24 hours") %></option><option value="48" selected><%= ui("48 hours") %></option><option value="72"><%= ui("72 hours") %></option><option value="168"><%= ui("7 days") %></option><option value="672" hidden disabled><%= ui("28 days") %></option><option value="720"><%= ui("30 days") %></option></select></label><label id="planning-control"><%= ui("Plan ahead") %> <select id="future-hours" aria-label="<%= ui("Plan ahead") %>"><option value="0"><%= ui("Off") %></option><option value="24"><%= ui("24 hours") %></option><option value="72"><%= ui("3 days") %></option><option value="168" selected><%= ui("7 days") %></option><option value="720"><%= ui("30 days") %></option></select></label></div>
         <p id="uk-products-note" class="muted" hidden><%= ui("Environment Agency provides measured sea levels every 15 minutes, usually delayed by 15–30 minutes. This free service does not provide future tide predictions, weather or station photos.") %></p>
         <div id="station-charts"><div id="graph-partial" aria-label="<%= ui("Water-level chart") %>"></div></div>

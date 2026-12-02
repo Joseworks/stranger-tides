@@ -243,7 +243,7 @@
     pending?.abort(); const token = ++generation; pending = new AbortController();
     const updating = Boolean(report);
     if (!updating) {
-      clearChart(); byId('station-summary').replaceChildren(); byId('report-warnings').replaceChildren(); byId('measurement-rows').replaceChildren();
+      clearChart(); byId('water-level-current').replaceChildren(); byId('station-summary').replaceChildren(); byId('report-warnings').replaceChildren(); byId('measurement-rows').replaceChildren();
       byId('observations-table').hidden = true;
     }
     byId('retry-report').hidden = true;
@@ -392,9 +392,9 @@
     if (latest) {
       reading.append(element('strong', `${window.AppI18n.number(latest.value, 2)} ${unit()}`), document.createTextNode(' '), element('span', tr`above ${report.datum} · ${quality(latest.quality)}`));
     } else reading.textContent = tr('No water-level observation available.');
-    summary.append(reading);
+    const current = byId('water-level-current'); current.replaceChildren(reading);
     if (latest) {
-      const age = element('p', ''); age.id = 'reading-age'; summary.append(age);
+      const age = element('p', ''); age.id = 'reading-age'; current.append(age);
       const freshness = element('p', '', 'report-warning'); freshness.id = 'reading-freshness';
       freshness.setAttribute('role', 'status'); warnings.append(freshness); updateFreshness();
     }
@@ -512,12 +512,14 @@
     updateAttribution();
     const uk = isUk(station), canadian = isCanada(station);
     byId('tab-weather').textContent = canadian ? tr('More data') : tr('Weather');
+    byId('nearby-buoys').hidden = uk || canadian;
+    byId('weather-description').hidden = canadian;
     byId('weather-description').textContent = canadian ? tr('Available additional CHS station products.') : tr('Available station measurements and nearby buoy observations.');
     byId('station-photo').hidden = uk || canadian;
     byId('forecast-products').hidden = uk || canadian;
     for (const id of ['planning-control', 'planning-products', 'tab-weather']) byId(id).hidden = uk;
     byId('uk-products-note').hidden = !uk;
-    if (canadian) byId('tab-weather').hidden = !(station.series || []).some(series => !['wlo','wlp'].includes(series.code));
+    byId('planning-products').querySelector('summary').textContent = tr('Future tides & observed difference');
     const hours = byId('history-hours');
     for (const option of hours.options) {
       if (['672','720'].includes(option.value)) option.hidden = option.disabled = uk ? option.value === '720' : option.value === '672';

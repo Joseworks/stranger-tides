@@ -2,10 +2,33 @@
 (() => {
   'use strict';
   const tr = (...args) => window.AppI18n.t(...args);
-  let state, request, generation = 0, productResult;
-  const charts = new Map();
   const byId = id => document.getElementById(id);
-  function node(tag, text = '') {const el = document.createElement(tag); el.textContent = text; return el;}
+  const charts = new Map();
+  let state;
+  const slot = () => ({version:0, request:null, key:null, result:null, error:null});
+  const extra = slot(), model = slot();
+  function node(tag, text = '') {const el=document.createElement(tag);el.textContent=text;return el;}
+  function block(parent,id,tag='div') {
+    let el=byId(id);if(!el){el=node(tag);el.id=id;parent.append(el);}return el;
+  }
+  function clear(target) {
+    target.version++;target.request?.abort();target.request=null;target.key=null;target.result=null;target.error=null;
+  }
+  function productKey(code,hours) {
+    return [state.selected.station_id,state.report.units,hours,code,state.revision].join(':');
+  }
+  async function load(target,code,hours,render) {
+    const key=productKey(code,hours);if(target.key===key)return;
+    clear(target);target.key=key;const version=target.version,controller=new AbortController();target.request=controller;render();
+    try {
+      const params=new URLSearchParams({product:code,units:state.report.units,hours});
+      const response=await fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/product?${params}`,{signal:controller.signal});
+      const payload=await response.json();if(target.version!==version)return;
+      if(!response.ok)throw Error(payload.error||tr('Canadian product is unavailable.'));
+      target.result=payload;
+    } catch(error) {if(target.version===version&&error.name!=='AbortError')target.error=error.message;}
+    finally {if(target.version===version){target.request=null;render();window.StationLayout.reflow();}}
+  }
   function points(values) {
     const result = [];
     values.forEach((point, i) => {
@@ -29,64 +52,81 @@
     if(charts.has(id))window.StationCharts.update(charts.get(id),options,state.preserveView);
     else charts.set(id,Highcharts.chart(host,options));
   }
-  function showProduct() {
-    if (!productResult || !state) return;
-    const parent=byId('canadian-product-result');
-    if(!parent)return;
-    draw(parent,'canadian-product-chart',productResult.title,`${productResult.units}${productResult.datum?`, ${productResult.datum}`:''}`,
-      productResult.points,productResult.units==='°'||/events|hilo|bores/.test(productResult.product));
+  function showExtra() {
+    if(!state||!byId('canadian-product-status'))return;
+    const status=byId('canadian-product-status'),parent=byId('canadian-product-result');
+    parent.querySelector('.product-retry')?.remove();
+    if(!extra.result) {
+      draw(parent,'canadian-product-chart','','',[]);byId('canadian-product-rows').replaceChildren();
+      status.textContent=extra.error||tr('Loading selected Canadian product…');
+      if(extra.error){const retry=node('button',tr('Retry additional products'));retry.className='product-retry';retry.type='button';retry.onclick=()=>{clear(extra);loadExtra();};parent.append(retry);}return;
+    }
+    const result=extra.result;
+    draw(parent,'canadian-product-chart',result.title,`${result.units}${result.datum?`, ${result.datum}`:''}`,result.points,result.units==='°'||/events|hilo|bores/.test(result.product));
     const body=byId('canadian-product-rows');body.replaceChildren();
-    productResult.points.slice(0,500).forEach(point=>{
+    result.points.slice(0,500).forEach(point=>{
       const row=node('tr');
-      [state.date(point.time),point.value===null?tr('Missing'):window.AppI18n.number(point.value),({v:tr('Verified'),good:tr('Source QC passed'),unreviewed:tr('Not evaluated'),suspect:tr('Suspect value suppressed')})[point.quality]||tr('Quality not provided'),point.flags||''].forEach(value=>row.append(node('td',value)));
-      body.append(row);
+      [state.date(point.time),point.value===null?tr('Missing'):window.AppI18n.number(point.value),({v:tr('Verified'),good:tr('Source QC passed'),unreviewed:tr('Not evaluated'),suspect:tr('Suspect value suppressed')})[point.quality]||tr('Quality not provided'),point.flags||''].forEach(value=>row.append(node('td',value)));body.append(row);
     });
-    byId('canadian-product-status').textContent=tr`Loaded ${productResult.points.length} source measurements. Times: ${state.zone()}.`;
+    status.textContent=tr`Loaded ${result.points.length} source measurements. Times: ${state.zone()}.`;
   }
-  async function loadProduct() {
-    const select=byId('canadian-product-select');if(!state||!select)return;
-    request?.abort();const token=++generation,controller=new AbortController();request=controller;
-    byId('canadian-product-status').textContent=tr('Loading selected Canadian product…');
-    byId('canadian-product-load').disabled=true;
-    try{
-      const params=new URLSearchParams({product:select.value,units:state.report.units,hours:state.report.hours});
-      const response=await fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/product?${params}`,{signal:controller.signal});
-      const payload=await response.json();if(token!==generation)return;
-      if(!response.ok)throw Error(payload.error||tr('Canadian product is unavailable.'));
-      productResult=payload;showProduct();window.StationLayout.reflow();
-    }catch(error){if(token===generation&&error.name!=='AbortError')byId('canadian-product-status').textContent=error.message;}
-    finally{if(token===generation){request=null;byId('canadian-product-load').disabled=false;}}
+  function loadExtra() {
+    const select=byId('canadian-product-select');if(!state||!select||byId('view-weather').hidden)return;
+    load(extra,select.value,state.report.hours,showExtra);showExtra();
   }
   function buildProductSelector() {
     const root=node('section');root.id='canadian-products';
-    root.append(node('h3',tr('Additional Canadian products')),
-      node('p',tr('Availability is published by CHS. Load one product at a time; source units and quality flags are retained.')));
+    const products=state.selected.series.filter(series=>!['wlo','wlp'].includes(series.code));
+    root.append(node('h3',tr(products.length?'Additional Canadian products':'No additional Canadian products.')));
+    if(!products.length){byId('view-weather').append(root);return;}
     const select=node('select');select.id='canadian-product-select';select.setAttribute('aria-label',tr('Canadian product'));
-    state.selected.series.filter(series=>!['wlo','wlp'].includes(series.code)).forEach(series=>{
-      const option=node('option',series[window.AppI18n.locale==='fr'?'nameFr':'nameEn']||series.code);option.value=series.code;select.append(option);
-    });
-    const load=node('button',tr('Load selected product'));load.id='canadian-product-load';load.type='button';load.addEventListener('click',loadProduct);
-    select.addEventListener('change',()=>{request?.abort();generation++;byId('canadian-product-load').disabled=false;productResult=null;charts.get('canadian-product-chart')?.destroy();charts.delete('canadian-product-chart');byId('canadian-product-result').replaceChildren();byId('canadian-product-rows').replaceChildren();byId('canadian-product-status').textContent=tr('Choose a product and load its data.');});
-    const status=node('p',tr('Choose a product and load its data.'));status.id='canadian-product-status';status.setAttribute('role','status');
+    products.forEach(series=>{const option=node('option',series[window.AppI18n.locale==='fr'?'nameFr':'nameEn']||series.code);option.value=series.code;select.append(option);});
+    select.addEventListener('change',()=>{clear(extra);loadExtra();});
+    const status=node('p');status.id='canadian-product-status';status.className='muted';status.setAttribute('role','status');
     const result=node('div');result.id='canadian-product-result';
     const details=node('details');details.append(node('summary',tr('View chart data as a table')));
-    const scroll=node('div');scroll.className='table-scroll';const table=node('table');
-    table.append(node('caption',tr('First 500 source measurements; suspect values are suppressed.')));
+    const scroll=node('div');scroll.className='table-scroll';const table=node('table');table.append(node('caption',tr('First 500 source measurements; suspect values are suppressed.')));
     const header=node('tr');[tr('Time'),tr('Value'),tr('Quality'),tr('Flags')].forEach(label=>{const th=node('th',label);th.scope='col';header.append(th);});
-    const head=node('thead');head.append(header);table.append(head);
-    const body=node('tbody');body.id='canadian-product-rows';table.append(body);scroll.append(table);details.append(scroll);
-    root.append(select,load,status,result,details);byId('view-weather').append(root);
+    const head=node('thead');head.append(header);table.append(head);const body=node('tbody');body.id='canadian-product-rows';table.append(body);scroll.append(table);details.append(scroll);
+    root.append(select,status,result,details);byId('view-weather').append(root);
   }
+  function showModel() {
+    if(!state||!byId('canadian-model-status'))return;
+    const parent=byId('planning-charts'),status=byId('canadian-model-status');
+    byId('retry-canadian-model')?.remove();
+    const data=model.result;
+    draw(parent,'canadian-model-forecast',data?.title||'',data?`${data.units}, ${data.datum}`:'',data?.points||[]);
+    status.textContent=model.error||(data?(data.points.some(p=>p.value!==null)?tr`Loaded ${data.points.length} source measurements. Times: ${state.zone()}.`:tr('No water-level model forecast is available for this station or period.')):tr('Loading water-level model forecast…'));
+    if(model.error){const retry=node('button',tr('Retry forecast'));retry.id='retry-canadian-model';retry.type='button';retry.onclick=()=>{clear(model);planning();};parent.append(retry);}
+  }
+  function planning() {
+    if(!state)return;
+    const parent=byId('planning-charts'),details=byId('planning-products');
+    byId('retry-canadian-model')?.remove();
+    const tidal=state.selected.series.some(s=>s.code==='wlp');
+    const forecast=!tidal&&state.selected.series.find(s=>s.code.startsWith('wlf'));
+    details.querySelector('summary').textContent=tr(forecast?'Water-level forecast':'Future tides & observed difference');
+    byId('planning-control').hidden=!tidal&&!forecast;
+    draw(parent,'canadian-future-tides',tr('Future tide predictions'),`${state.unit()}, ${state.report.datum}`,state.report.future_predictions);
+    draw(parent,'canadian-difference',tr('Observed minus predicted'),state.unit(),state.report.differences);
+    if(tidal){byId('canadian-planning-note')?.remove();return;}
+    const note=block(parent,'canadian-planning-note','p');note.className='muted';
+    note.textContent=tr('CHS does not publish astronomical tide predictions for this station, so an observed-minus-predicted tide comparison is unavailable.');
+    const status=block(parent,'canadian-model-status','p');status.setAttribute('role','status');
+    if(!forecast){status.textContent=tr('No water-level model forecast is available for this station or period.');return;}
+    const description=block(parent,'canadian-model-note','p');description.className='muted';description.textContent=tr('Model forecasts are not astronomical tide predictions.');
+    if(!state.report.future_hours){clear(model);draw(parent,'canadian-model-forecast','','',[]);status.textContent=tr('Choose a planning period to view the water-level model forecast.');return;}
+    if(model.key&&model.key!==productKey(forecast.code,state.report.future_hours))clear(model);
+    if(details.open&&!byId('view-tides').hidden){load(model,forecast.code,state.report.future_hours,showModel);showModel();}
+    else if(!model.result)status.textContent=tr('Expand this section to load the available water-level model forecast.');
+  }
+  document.addEventListener('station:view-changed',()=>{if(state){planning();loadExtra();}});
   window.CanadianProducts={
-    reset(){generation++;request?.abort();request=null;state=null;productResult=null;charts.forEach(chart=>chart.destroy());charts.clear();byId('canadian-products')?.remove();},
+    reset(){clear(extra);clear(model);state=null;charts.forEach(chart=>chart.destroy());charts.clear();byId('canadian-products')?.remove();byId('planning-products').ontoggle=null;},
     update(value){
-      const changed=state&&['units','hours'].some(key=>state.report[key]!==value.report[key]);state=value;
-      if(!byId('canadian-products'))buildProductSelector();
-      if(changed){generation++;request?.abort();byId('canadian-product-load').disabled=false;productResult=null;charts.get('canadian-product-chart')?.destroy();charts.delete('canadian-product-chart');byId('canadian-product-result').replaceChildren();byId('canadian-product-rows').replaceChildren();byId('canadian-product-status').textContent=tr('Choose a product and load its data.');}
-      const parent=byId('planning-charts');
-      draw(parent,'canadian-future-tides',tr('Future tide predictions'),`${state.unit()}, ${state.report.datum}`,state.report.future_predictions);
-      draw(parent,'canadian-difference',tr('Observed minus predicted'),state.unit(),state.report.differences);
-      showProduct();
+      state=value;if(!byId('canadian-products'))buildProductSelector();
+      const select=byId('canadian-product-select');if(select&&extra.key&&extra.key!==productKey(select.value,state.report.hours))clear(extra);
+      byId('planning-products').ontoggle=planning;planning();loadExtra();if(extra.result)showExtra();
     }
   };
 })();

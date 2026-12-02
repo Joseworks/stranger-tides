@@ -20,7 +20,8 @@ for(const advanced of [false,true])test(`Canadian ${advanced?'advanced':'legacy'
  await expect(page.locator('.latest-reading')).toContainText('CD (CHS)');
  await expect(page.getByRole('button',{name:'Vancouver, BC chs-07735',exact:true}).locator('img')).toHaveAttribute('src',/ca_marker/);
  await expect(page.locator('#noncommercial-notice')).toBeVisible();
- await page.locator('#tab-tides').click();await page.locator('#planning-products > summary').click();
+ await expect(page.locator('#tab-tides')).toHaveAttribute('aria-selected','true');
+ await page.locator('#planning-products > summary').click();
  await expect(page.locator('#canadian-future-tides .highcharts-container')).toBeVisible();
  await page.locator('#toggle-filters').click();await page.locator('#station-network').selectOption('noaa');
  await expect(page.locator('#station-results button[data-station-id="9414290"]')).toHaveCount(1);
@@ -32,18 +33,21 @@ for(const advanced of [false,true])test(`Canadian ${advanced?'advanced':'legacy'
  if(advanced)await expect(us).not.toHaveClass(/country-pin/);
  else await expect(us.locator('img')).toHaveAttribute('src',/orange_marker|purple_marker/);
 });
-test('Canadian extra series load only on request and retain source units and QC gaps',async({page})=>{
+test('Canadian products load a default on opening and reload when the selection changes',async({page})=>{
  let products=0;page.on('request',r=>{if(r.url().includes('/product?'))products++;});
  await page.goto('/?network=canada&station=chs-15520&units=metric');await closeNotice(page);
  await expect(page.locator('#station-heading')).toHaveText('Montréal Jetée #1, QC');
- await page.locator('#tab-weather').click();expect(products).toBe(0);
- await page.locator('#canadian-product-select').selectOption('wt1');
- await page.locator('#canadian-product-load').click();
+ expect(products).toBe(0);await page.locator('#tab-weather').click();
+ await expect(page.locator('#canadian-product-select')).toHaveValue('wt1');
+ await expect(page.getByRole('button',{name:'Load selected product'})).toHaveCount(0);
  await expect(page.locator('#canadian-product-chart .highcharts-container')).toBeVisible();
  await expect(page.locator('#canadian-product-status')).toContainText('Loaded 3');
  await page.locator('#canadian-products details > summary').click();
  await expect(page.locator('#canadian-product-rows')).toContainText('Missing');
  expect(products).toBe(1);
+ await page.locator('#canadian-product-select').selectOption('wlf-spine');
+ await expect(page.locator('#canadian-product-chart .highcharts-title')).toContainText('SPINE');
+ expect(products).toBe(2);
 });
 test('Canadian history has accurate hourly labels, QC and CSV source identity',async({page})=>{
  await page.goto('/?network=canada&station=chs-07735&units=metric');await closeNotice(page);
@@ -94,8 +98,7 @@ test('Canadian charts render upstream names and units as literal text',async({pa
  await expect.poll(async()=> (await page.locator('#graph-partial .highcharts-title').textContent()).replace(/[\s\u200b]/g,''))
   .toBe(`${title}, QC`.replace(/\s/g,''));
  await expect(page.locator('#graph-partial a')).toHaveCount(0);
- await page.locator('#tab-weather').click();await page.locator('#canadian-product-select').selectOption('wt1');
- await page.locator('#canadian-product-load').click();
+ await page.locator('#tab-weather').click();
  const chart=page.locator('#canadian-product-chart');
  await expect.poll(async()=> (await chart.locator('.highcharts-title').textContent()).replace(/[\s\u200b]/g,''))
   .toBe(title.replace(/\s/g,''));
@@ -109,4 +112,60 @@ test('Canadian charts render upstream names and units as literal text',async({pa
  await expect.poll(async()=> (await chart.locator('.highcharts-tooltip').textContent()).replace(/[\s\u200b]/g,''))
   .toContain(title.replace(/\s/g,''));
  await expect(chart.locator('a')).toHaveCount(0);
+});
+
+test('Collingwood loads its model forecast in planning without inventing tide predictions',async({page})=>{
+ let products=0;page.on('request',r=>{if(r.url().includes('/product?'))products++;});
+ await page.goto('/?network=canada&station=chs-11500&units=metric');await closeNotice(page);
+ await expect(page.locator('#station-heading')).toHaveText('Collingwood, ON');
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();expect(products).toBe(0);
+ await expect(page.locator('#planning-products > summary')).toHaveText('Water-level forecast');
+ await page.locator('#planning-products > summary').click();
+ await expect(page.locator('#canadian-model-forecast .highcharts-container')).toBeVisible();
+ await expect(page.locator('#canadian-model-forecast .highcharts-title')).toContainText('FMS');
+ await expect(page.locator('#canadian-planning-note')).toContainText('does not publish astronomical tide predictions');
+ await expect(page.locator('#canadian-difference')).toHaveCount(0);expect(products).toBe(1);
+ await page.locator('#future-hours').selectOption('0');
+ await expect(page.locator('#canadian-model-status')).toContainText('Choose a planning period');
+ await expect(page.locator('#canadian-model-forecast')).toHaveCount(0);expect(products).toBe(1);
+});
+test('Canadian stations without extra products show an explicit empty state',async({page})=>{
+ await page.route('**/stations.json?network=canada',async route=>{
+  const response=await route.fetch();const payload=await response.json();
+  payload.stations.find(s=>s.station_id==='chs-07735').series=payload.stations.find(s=>s.station_id==='chs-07735').series.filter(s=>['wlo','wlp'].includes(s.code));
+  await route.fulfill({response,json:payload});
+ });
+ await page.goto('/?network=canada&station=chs-07735');await closeNotice(page);
+ await page.locator('#tab-weather').click();
+ await expect(page.locator('#canadian-products')).toContainText('No additional Canadian products.');
+ await expect(page.locator('#canadian-product-select')).toHaveCount(0);
+});
+
+test('a delayed automatic product cannot replace a later dropdown selection',async({page})=>{
+ let release,finish;const barrier=new Promise(resolve=>{release=resolve;});const finished=new Promise(resolve=>{finish=resolve;});
+ await page.route('**/stations/chs-15520/product?*',async route=>{
+  if(new URL(route.request().url()).searchParams.get('product')!=='wt1'){await route.continue();return;}
+  await barrier;try{await route.continue();}catch{}finally{finish();}
+ });
+ await page.goto('/?network=canada&station=chs-15520');await closeNotice(page);
+ await page.locator('#tab-weather').click();await expect(page.locator('#canadian-product-status')).toContainText('Loading');
+ await page.locator('#canadian-product-select').selectOption('wlf-spine');
+ await expect(page.locator('#canadian-product-chart .highcharts-title')).toContainText('SPINE');
+ release();await finished;
+ await expect(page.locator('#canadian-product-select')).toHaveValue('wlf-spine');
+ await expect(page.locator('#canadian-product-chart .highcharts-title')).toContainText('SPINE');
+});
+test('forecast errors offer retry and empty forecasts show a clear message',async({page})=>{
+ let mode='error';
+ await page.route('**/stations/chs-11500/product?*',async route=>{
+  if(mode==='error'){await route.fulfill({status:503,json:{error:'Forecast temporarily unavailable'}});return;}
+  const response=await route.fetch();const payload=await response.json();
+  await route.fulfill({response,json:{...payload,points:[]}});
+ });
+ await page.goto('/?network=canada&station=chs-11500');await closeNotice(page);
+ await page.locator('#planning-products > summary').click();
+ await expect(page.locator('#canadian-model-status')).toContainText('Forecast temporarily unavailable');
+ mode='empty';await page.getByRole('button',{name:'Retry forecast',exact:true}).click();
+ await expect(page.locator('#canadian-model-status')).toContainText('No water-level model forecast is available');
+ await expect(page.locator('#canadian-model-forecast')).toHaveCount(0);
 });

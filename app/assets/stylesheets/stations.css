@@ -66,6 +66,10 @@ h1 { font-size: 1.25rem; line-height: 1.3; margin: 0; }
 .station-body { min-height: 0; overflow: auto; overscroll-behavior: contain; overflow-anchor: none; padding: 0 18px 16px; }
 #report-status { margin: 10px 0; font-size: .85rem; }
 #station-summary { padding-top: 14px; }
+#water-level-current { padding-top: 10px; }
+#water-level-current p { margin: 4px 0 8px; }
+#station-panel[data-view="tides"] .latest-reading strong { display: inline; font-size: 1.7rem; }
+#station-panel[data-view="tides"] .latest-reading span { display: inline; margin-left: 6px; }
 #station-summary p { margin: 8px 0; }
 .latest-reading { margin: 0 0 8px !important; }
 .latest-reading strong { display: block; font-size: 2.5rem; font-weight: 750; line-height: 1.2; }

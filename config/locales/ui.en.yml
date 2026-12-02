@@ -410,7 +410,16 @@
       "Fifteen-minute (up to 31 days)": "Fifteen-minute (up to 31 days)",
       "Data credits": "Data credits",
       "Available additional CHS station products.": "Available additional CHS station products.",
-      "Explore water levels, tide predictions and station conditions through an interactive map.": "Explore water levels, tide predictions and station conditions through an interactive map."
+      "Explore water levels, tide predictions and station conditions through an interactive map.": "Explore water levels, tide predictions and station conditions through an interactive map.",
+      "No additional Canadian products.": "No additional Canadian products.",
+      "Products vary by station. Source units and quality flags are retained.": "Products vary by station. Source units and quality flags are retained.",
+      "CHS does not publish astronomical tide predictions for this station, so an observed-minus-predicted tide comparison is unavailable.": "CHS does not publish astronomical tide predictions for this station, so an observed-minus-predicted tide comparison is unavailable.",
+      "Model forecasts are not astronomical tide predictions.": "Model forecasts are not astronomical tide predictions.",
+      "Expand this section to load the available water-level model forecast.": "Expand this section to load the available water-level model forecast.",
+      "Loading water-level model forecast…": "Loading water-level model forecast…",
+      "No water-level model forecast is available for this station or period.": "No water-level model forecast is available for this station or period.",
+      "Choose a planning period to view the water-level model forecast.": "Choose a planning period to view the water-level model forecast.",
+      "Retry forecast": "Retry forecast"
     }
   }
 }

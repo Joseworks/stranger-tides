@@ -231,7 +231,7 @@
       "Water temperature": "Wassertemperatur",
       "Water-level & weather stations": "Wasserstands- und Wetterstationen",
       "Water-level chart": "Wasserstandsdiagramm",
-      "Water-level forecast": "Wasserstandsprognose",
+      "Water-level forecast": "Wasserstandsvorhersage",
       "Water-level model forecast": "Modellierte Wasserstandsprognose",
       "Water-level observations": "Wasserstandsbeobachtungen",
       "Wave direction": "Wellenrichtung",
@@ -410,7 +410,16 @@
       "Fifteen-minute (up to 31 days)": "15 Minuten (bis zu 31 Tage)",
       "Data credits": "Datenquellen",
       "Available additional CHS station products.": "Verfügbare zusätzliche CHS-Stationsprodukte.",
-      "Explore water levels, tide predictions and station conditions through an interactive map.": "Wasserstände, Gezeitenvorhersagen und Stationsbedingungen auf einer interaktiven Karte erkunden."
+      "Explore water levels, tide predictions and station conditions through an interactive map.": "Wasserstände, Gezeitenvorhersagen und Stationsbedingungen auf einer interaktiven Karte erkunden.",
+      "No additional Canadian products.": "Keine zusätzlichen kanadischen Produkte.",
+      "Products vary by station. Source units and quality flags are retained.": "Die Produkte variieren je nach Station. Einheiten und Qualitätskennzeichen der Quelle bleiben erhalten.",
+      "CHS does not publish astronomical tide predictions for this station, so an observed-minus-predicted tide comparison is unavailable.": "Der CHS veröffentlicht für diese Station keine astronomischen Gezeitenvorhersagen. Ein Vergleich zwischen gemessenem Wasserstand und vorhergesagter Gezeit ist daher nicht verfügbar.",
+      "Model forecasts are not astronomical tide predictions.": "Modellvorhersagen sind keine astronomischen Gezeitenvorhersagen.",
+      "Expand this section to load the available water-level model forecast.": "Öffnen Sie diesen Abschnitt, um die verfügbare Wasserstandsmodellvorhersage zu laden.",
+      "Loading water-level model forecast…": "Wasserstandsmodellvorhersage wird geladen…",
+      "No water-level model forecast is available for this station or period.": "Für diese Station oder diesen Zeitraum ist keine Wasserstandsmodellvorhersage verfügbar.",
+      "Choose a planning period to view the water-level model forecast.": "Wählen Sie einen Planungszeitraum, um die Wasserstandsmodellvorhersage anzuzeigen.",
+      "Retry forecast": "Vorhersage erneut laden"
     }
   }
 }
