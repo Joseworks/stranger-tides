@@ -502,7 +502,7 @@
     byId('chs-attribution').hidden = !canadian;
     const notice = byId('chs-notice');
     if (!canadian && notice.open) notice.close();
-    if (canadian && !notice.dataset.shown) {
+    if (canadian && !notice.dataset.shown && !byId('site-notice').open) {
       notice.dataset.shown = 'true';
       let seen = false; try {seen = sessionStorage.getItem('chs-notice-2023-08-14') === 'seen';} catch (_) {}
       if (!seen) {notice.showModal(); try {sessionStorage.setItem('chs-notice-2023-08-14', 'seen');} catch (_) {}}
@@ -563,6 +563,8 @@
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
     if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
     byId('open-chs-notice').addEventListener('click', () => byId('chs-notice').showModal());
+    byId('open-site-notice').addEventListener('click', () => byId('site-notice').showModal());
+    byId('site-notice').addEventListener('close', updateAttribution);
     byId('station-network').addEventListener('change', () => {updateUrl(); loadCatalog();});
     byId('station-search').addEventListener('input', () => { visibleCount = 100; renderResults(); });
     byId('station-layer').addEventListener('change', () => { visibleCount = 100; renderResults(); updateUrl(); });

@@ -6,6 +6,42 @@ test.beforeEach(async({page})=>{
 });
 test.afterEach(async({page})=>expect(page.testErrors).toEqual([]));
 const select=async page=>{await page.getByLabel('Find a station',{exact:true}).fill('9414290');await page.locator('#station-results button[data-station-id="9414290"]').click();await expect(page.locator('.latest-reading')).toContainText('MLLW');};
+test('footer disclaimer opens on request, translates, and restores keyboard focus',async({page})=>{
+  const titles={en:'About this demonstration',es:'Acerca de esta demostración',fr:'À propos de cette démonstration',de:'Über diese Demonstration'};
+  for(const [locale,title] of Object.entries(titles)){
+    await page.goto(`/?locale=${locale}`);
+    const trigger=page.locator('#open-site-notice'),dialog=page.locator('#site-notice');
+    await expect(dialog).not.toBeVisible();
+    await trigger.focus();await trigger.press('Enter');
+    await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading')).toHaveText(title);
+    await expect(dialog).toContainText('JoseWorks Technologies LLC');
+    await expect(dialog.getByRole('button')).toHaveText({en:'Close',es:'Cerrar',fr:'Fermer',de:'Schließen'}[locale]);
+    await expect(dialog.getByRole('button')).toBeFocused();
+    await expect(dialog.locator('a[href="https://tides.gc.ca/en/licence-agreement"]')).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    expect(await page.evaluate(()=>document.querySelector('#site-notice').contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
+    await trigger.press('Enter');await dialog.getByRole('button').click();
+    await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
+  }
+});
+test('footer disclaimer fits phone, tablet and desktop with reachable touch controls',async({page},info)=>{
+  for(const [width,height] of [[320,720],[390,844],[768,1024],[1280,800],[1440,900]]){
+    await page.setViewportSize({width,height});await page.goto('/?locale=de');
+    const trigger=page.locator('#open-site-notice'),dialog=page.locator('#site-notice');
+    await expect(trigger).toBeInViewport();expect((await trigger.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await trigger.click();await expect(dialog).toBeVisible();
+    const box=await dialog.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(width);expect(box.y+box.height).toBeLessThanOrEqual(height);
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    const close=dialog.getByRole('button');await expect(close).toBeInViewport();
+    expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await dialog.locator('a').last().focus();await expect(close).toBeInViewport();
+    if(width===320||width===1440)await page.screenshot({path:info.outputPath(`disclaimer-${width}.png`)});
+    await close.click();await expect(trigger).toBeFocused();
+  }
+});
 test('map-first home keeps search and map visible with filters and results tucked away',async({page})=>{
   await page.goto('/');await expect(page.getByRole('region',{name:'Map',exact:true})).toBeVisible();
   await expect(page.locator('#station-list')).toBeHidden();await expect(page.locator('#station-filters')).toBeHidden();

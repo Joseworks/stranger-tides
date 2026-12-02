@@ -419,7 +419,16 @@
       "Loading water-level model forecast…": "Cargando el pronóstico del modelo de nivel del agua…",
       "No water-level model forecast is available for this station or period.": "No hay un pronóstico de modelo de nivel del agua para esta estación o período.",
       "Choose a planning period to view the water-level model forecast.": "Elija un período de planificación para ver el pronóstico del modelo de nivel del agua.",
-      "Retry forecast": "Reintentar pronóstico"
+      "Retry forecast": "Reintentar pronóstico",
+      "About this demonstration": "Acerca de esta demostración",
+      "Stranger Tides is a free, noncommercial demonstration by JoseWorks Technologies LLC, for educational and informational use only.": "Stranger Tides es una demostración gratuita y no comercial de JoseWorks Technologies LLC, exclusivamente para uso educativo e informativo.",
+      "Do not use this website for navigation or safety-critical decisions.": "No uses este sitio web para navegar ni para tomar decisiones de las que dependa la seguridad.",
+      "Its maps, graphs, forecasts, location tools and downloads must not be used to plan passages, determine safe depths or bridge clearances, or choose anchorages. Use current official charts, tide and current tables, notices and appropriate professional guidance.": "Sus mapas, gráficos, pronósticos, herramientas de ubicación y descargas no deben usarse para planificar travesías, determinar profundidades seguras o gálibos bajo puentes ni elegir fondeaderos. Utiliza cartas oficiales actualizadas, tablas de mareas y corrientes, avisos y asesoramiento profesional adecuado.",
+      "Data may be preliminary, delayed, incomplete, inaccurate or unavailable. Observations, astronomical predictions and model forecasts are different products. Check timestamps, units, time zones and height references.": "Los datos pueden ser preliminares, tardíos, incompletos, inexactos o no estar disponibles. Las observaciones, las predicciones astronómicas y los pronósticos de modelos son productos diferentes. Comprueba las fechas, las unidades, las zonas horarias y las referencias de altura.",
+      "To the fullest extent permitted by applicable law, JoseWorks Technologies LLC provides this website and its data displays as is and as available, without warranties of accuracy, completeness, fitness for a particular purpose or uninterrupted availability, and disclaims liability for loss, damage, injury or expense arising from use of or reliance on this website.": "En la máxima medida permitida por la legislación aplicable, JoseWorks Technologies LLC proporciona este sitio web y sus visualizaciones de datos tal como están y según estén disponibles, sin garantías de exactitud, integridad, idoneidad para un fin determinado o disponibilidad ininterrumpida, y excluye su responsabilidad por pérdidas, daños, lesiones o gastos derivados del uso de este sitio web o de la confianza depositada en él.",
+      "Nothing in this notice excludes rights or liability that cannot legally be excluded.": "Nada de lo dispuesto en este aviso excluye derechos o responsabilidades que no puedan excluirse legalmente.",
+      "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.": "Los proveedores de datos conservan sus derechos y las condiciones de licencia aplicables. La inclusión de sus datos no implica que respalden Stranger Tides.",
+      "Close": "Cerrar"
     }
   }
 }

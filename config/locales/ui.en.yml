@@ -419,7 +419,16 @@
       "Loading water-level model forecast…": "Loading water-level model forecast…",
       "No water-level model forecast is available for this station or period.": "No water-level model forecast is available for this station or period.",
       "Choose a planning period to view the water-level model forecast.": "Choose a planning period to view the water-level model forecast.",
-      "Retry forecast": "Retry forecast"
+      "Retry forecast": "Retry forecast",
+      "About this demonstration": "About this demonstration",
+      "Stranger Tides is a free, noncommercial demonstration by JoseWorks Technologies LLC, for educational and informational use only.": "Stranger Tides is a free, noncommercial demonstration by JoseWorks Technologies LLC, for educational and informational use only.",
+      "Do not use this website for navigation or safety-critical decisions.": "Do not use this website for navigation or safety-critical decisions.",
+      "Its maps, graphs, forecasts, location tools and downloads must not be used to plan passages, determine safe depths or bridge clearances, or choose anchorages. Use current official charts, tide and current tables, notices and appropriate professional guidance.": "Its maps, graphs, forecasts, location tools and downloads must not be used to plan passages, determine safe depths or bridge clearances, or choose anchorages. Use current official charts, tide and current tables, notices and appropriate professional guidance.",
+      "Data may be preliminary, delayed, incomplete, inaccurate or unavailable. Observations, astronomical predictions and model forecasts are different products. Check timestamps, units, time zones and height references.": "Data may be preliminary, delayed, incomplete, inaccurate or unavailable. Observations, astronomical predictions and model forecasts are different products. Check timestamps, units, time zones and height references.",
+      "To the fullest extent permitted by applicable law, JoseWorks Technologies LLC provides this website and its data displays as is and as available, without warranties of accuracy, completeness, fitness for a particular purpose or uninterrupted availability, and disclaims liability for loss, damage, injury or expense arising from use of or reliance on this website.": "To the fullest extent permitted by applicable law, JoseWorks Technologies LLC provides this website and its data displays as is and as available, without warranties of accuracy, completeness, fitness for a particular purpose or uninterrupted availability, and disclaims liability for loss, damage, injury or expense arising from use of or reliance on this website.",
+      "Nothing in this notice excludes rights or liability that cannot legally be excluded.": "Nothing in this notice excludes rights or liability that cannot legally be excluded.",
+      "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.": "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.",
+      "Close": "Close"
     }
   }
 }

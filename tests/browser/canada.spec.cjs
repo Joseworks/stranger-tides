@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const path=require('node:path');
+const fs=require('node:fs/promises');
 test.beforeEach(async({page})=>{
  page.testErrors=[];page.on('pageerror',e=>page.testErrors.push(e.message));
  await page.route('https://maps.googleapis.com/**',r=>r.fulfill({path:path.join(__dirname,'maps-fixture.js'),contentType:'application/javascript'}));
@@ -63,7 +64,25 @@ test('Canadian history has accurate hourly labels, QC and CSV source identity',a
  await page.locator('#history-table > summary').click();
  await expect(page.locator('#history-rows')).toContainText('Source QC passed');
  const download=page.waitForEvent('download');await page.locator('#history-export').click();
- expect((await download).suggestedFilename()).toContain('chs-07735');
+ const file=await download;expect(file.suggestedFilename()).toContain('chs-07735');
+ const csv=await fs.readFile(await file.path(),'utf8');
+ expect(csv).toContain('"source_name","source_url","licence_url","attribution_notice"');
+ expect(csv).toContain('https://tides.gc.ca/en/licence-agreement');
+ const paragraphs=await page.locator('#chs-source-notice p').allTextContents();
+ for(const paragraph of paragraphs)expect(csv).toContain(paragraph.trim());
+ expect(paragraphs).toHaveLength(4);
+});
+test('Canadian first-use attribution waits for an open general disclaimer to close',async({page})=>{
+ let release;const barrier=new Promise(resolve=>{release=resolve;});
+ await page.route('**/stations.json?*',async route=>{await barrier;await route.continue();});
+ await page.goto('/?network=canada');await page.locator('#open-site-notice').click();
+ await expect(page.locator('#site-notice')).toBeVisible();release();
+ await expect(page.locator('#station-results button[data-station-id="chs-07735"]')).toHaveCount(1);
+ await expect(page.locator('#chs-notice')).not.toBeVisible();
+ await page.locator('#site-notice').getByRole('button').click();
+ await expect(page.locator('#site-notice')).not.toBeVisible();await closeNotice(page);
+ await page.locator('#open-site-notice').click();await page.keyboard.press('Escape');
+ await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 test('Canadian licence notice and footer fit a narrow French phone',async({page},info)=>{
  await page.setViewportSize({width:320,height:568});await page.goto('/?network=canada&locale=fr');

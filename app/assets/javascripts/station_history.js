@@ -108,6 +108,13 @@
       d.product, result.window.resolution, result.datum, unit(), result.window.begin_date, result.window.end_date,
       monthly() ? p.period : p.time, p.value, p.quality, p.flags, p.type, result.fetched_at,
       result.warnings.map(w => `${w.product}: ${w.message}`).join(' ')]));
+    if (result.station.provider === 'chs') {
+      // Carry the formal notice with the data, retaining ordinary CSV rows and the existing columns.
+      const notice = [...byId('chs-source-notice').querySelectorAll('p')].map(p => p.textContent.trim()).join('\n\n');
+      const source = [result.source_name, result.source_url, 'https://tides.gc.ca/en/licence-agreement', notice];
+      headers.push('source_name', 'source_url', 'licence_url', 'attribution_notice');
+      rows.forEach(row => row.push(...source));
+    }
     const blob = new Blob(['\uFEFF', [headers, ...rows].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = `stranger-tides-${result.station.station_id}-${result.window.begin_date}-${result.window.end_date}-${result.window.resolution}.csv`;
