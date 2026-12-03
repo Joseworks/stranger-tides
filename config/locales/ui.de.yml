@@ -429,7 +429,17 @@
       "Nothing in this notice excludes rights or liability that cannot legally be excluded.": "Dieser Hinweis schließt keine Rechte oder Haftung aus, die gesetzlich nicht ausgeschlossen werden können.",
       "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.": "Die Datenanbieter behalten ihre Rechte und die geltenden Lizenzbedingungen. Die Einbindung ihrer Daten bedeutet keine Billigung von Stranger Tides.",
       "Close": "Schließen",
-      "Free, noncommercial · Not for navigation. ⓘ": "Kostenlos, nicht kommerziell · Nicht zur Navigation. ⓘ"
+      "Free, noncommercial · Not for navigation. ⓘ": "Kostenlos, nicht kommerziell · Nicht zur Navigation. ⓘ",
+      "Map legend and data sources": "Kartenlegende und Datenquellen",
+      "TICON-4 tides": "TICON-4-Gezeiten",
+      "United States": "Vereinigte Staaten",
+      "United Kingdom": "Vereinigtes Königreich",
+      "Canada": "Kanada",
+      "Gauge observations, official tide predictions and other products where available. Orange and purple show station capabilities, not data quality.": "Pegelbeobachtungen, offizielle Gezeitenvorhersagen und weitere Produkte, soweit verfügbar. Orange und Violett zeigen die Ausstattung der Station, nicht die Datenqualität.",
+      "Union flag pins: measured water levels from UK tide gauges. Tide predictions are not supplied by this service.": "Markierungen mit britischer Flagge: gemessene Wasserstände britischer Pegel. Dieser Dienst liefert keine Gezeitenvorhersagen.",
+      "Maple-leaf pins: Canadian observations, predictions and model forecasts where available. These are different products.": "Markierungen mit Ahornblatt: kanadische Beobachtungen, Gezeitenvorhersagen und Modellprognosen, soweit verfügbar. Dies sind unterschiedliche Produkte.",
+      "Teal diamonds: astronomical tides calculated from historical gauge harmonics. No live sensor, weather or storm surge. Heights are relative to the source record mean, not chart datum.": "Türkise Rauten: aus historischen Pegelharmonischen berechnete astronomische Gezeiten. Kein Live-Sensor, keine Wetter- oder Sturmfluteffekte. Höhen beziehen sich auf den Mittelwert der Quelldaten, nicht auf das Seekartennull.",
+      "Check the station source, timestamp and height reference. Nearby records can describe the same physical gauge; their heights may use different references.": "Prüfen Sie Quelle, Zeitstempel und Höhenbezug der Station. Benachbarte Datensätze können denselben Pegel beschreiben; ihre Höhen können unterschiedliche Bezugssysteme verwenden."
     }
   }
 }

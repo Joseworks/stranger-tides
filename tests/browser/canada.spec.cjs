@@ -7,6 +7,14 @@ test.beforeEach(async({page})=>{
  await page.route('https://maps.googleapis.com/**',r=>r.fulfill({path:path.join(__dirname,'maps-fixture.js'),contentType:'application/javascript'}));
 });
 test.afterEach(async({page})=>expect(page.testErrors).toEqual([]));
+test('Canadian search matches accent-free pasted station names and province codes',async({page})=>{
+ await page.goto('/?network=canada');
+ await page.locator('#chs-notice').getByRole('button',{name:'Close',exact:true}).click();
+ await page.locator('#station-search').fill('Montreal Jetee #1, QC');
+ await expect(page.locator('#station-results button[data-station-id="chs-15520"]')).toBeVisible();
+ await page.locator('#station-search').fill('Montreal, BC');
+ await expect(page.locator('#result-count')).toHaveText('0 matching locations');
+});
 const closeNotice=async page=>{
  await expect(page.locator('#chs-notice')).toBeVisible();
  await expect(page.locator('#chs-notice')).toContainText('does not constitute an endorsement');

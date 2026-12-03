@@ -7,6 +7,62 @@ test.beforeEach(async({page})=>{
  await page.route('https://maps.googleapis.com/**',r=>r.fulfill({path:path.join(__dirname,'maps-fixture.js'),contentType:'application/javascript'}));
 });
 test.afterEach(async({page})=>expect(page.errors).toEqual([]));
+test('compact legend identifies TICON and expands source differences within the map',async({page})=>{
+ await page.addInitScript(()=>sessionStorage.setItem('chs-notice-2023-08-14','seen'));
+ for(const [width,height,locale]of [[320,568,'en'],[844,390,'de'],[1280,800,'fr']]){
+  await page.setViewportSize({width,height});await page.goto(`/?network=all&locale=${locale}`);
+  const legend=page.locator('.map-legend'),summary=legend.locator('summary');
+  await expect(summary).toContainText('TICON-4');
+  await expect(legend).not.toHaveAttribute('open','');
+  await expect(legend.locator('dl')).toBeHidden();
+  const before=await page.evaluate(()=>({x:scrollX,y:scrollY}));
+  await summary.click();await expect(legend.locator('dt')).toHaveCount(4);
+  await expect(legend.locator('dl')).toContainText('NOAA CO-OPS');
+  await expect(legend.locator('dl')).toContainText('Environment Agency');
+  await expect(legend.locator('dl')).toContainText('CHS');
+  await expect(legend.locator('dl')).toContainText('TICON-4');
+  if(locale==='en'){
+   await expect(legend.locator('dl')).toContainText('No live sensor, weather or storm surge');
+   await expect(legend.locator('dl')).toContainText('not chart datum');
+  }
+  const bounds=await legend.boundingBox(),map=await page.locator('#full_map').boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(map.x);expect(bounds.x+bounds.width).toBeLessThanOrEqual(map.x+map.width);
+  expect(bounds.y).toBeGreaterThanOrEqual(map.y);expect(bounds.y+bounds.height).toBeLessThanOrEqual(map.y+map.height);
+  expect(await legend.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+  expect(await page.evaluate(()=>({x:scrollX,y:scrollY}))).toEqual(before);
+  await summary.focus();await page.keyboard.press('Enter');await expect(legend.locator('dl')).toBeHidden();
+ }
+});
+test('all-network search finds copied names, country codes and source IDs without changing the current report',async({page})=>{
+ await page.goto('/?network=all&station=9414290');
+ await page.locator('#chs-notice').getByRole('button',{name:'Close',exact:true}).click();
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+ await expect(page.locator('#station-layer')).toHaveValue('all');
+ const origin=await page.evaluate(()=>performance.timeOrigin);
+ for(const query of ['Newlyn','Newlyn, GBR','  GBR / NEWLYN  ','Newlyn, GBR '+station,'newlyn-new-gbr-bodc']){
+  await page.locator('#station-search').fill(query);
+  await expect(page.locator(`#station-results button[data-station-id="${station}"]`)).toBeVisible();
+  await expect(page.locator('#station-heading')).toHaveText('San Francisco, CA');
+  await expect(page.locator('#station-search')).toBeFocused();
+ }
+ await page.locator(`#station-results button[data-station-id="${station}"]`).click();
+ await expect(page.locator('#station-heading')).toHaveText('Newlyn, GBR');
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+ expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
+});
+test('all networks includes calculated locations by default but honors explicit station-type filters',async({page})=>{
+ await page.goto('/');await expect(page.locator('#result-count')).toHaveText('2 matching locations');
+ await page.locator('#toggle-filters').click();await page.locator('#station-network').selectOption('all');
+ await page.locator('#chs-notice').getByRole('button',{name:'Close',exact:true}).click();
+ await expect(page.locator('#station-layer')).toHaveValue('all');
+ await page.locator('#station-search').fill('Newlyn, GBR');
+ await expect(page.locator(`#station-results button[data-station-id="${station}"]`)).toBeVisible();
+ await page.locator('#toggle-filters').click();await page.locator('#station-layer').selectOption('waterlevels');
+ await expect(page.locator(`#station-results button[data-station-id="${station}"]`)).toHaveCount(0);
+ await page.reload();await expect(page.locator('#station-layer')).toHaveValue('waterlevels');
+ await page.locator('#station-search').fill('Newlyn, GBR');
+ await expect(page.locator('#result-count')).toHaveText('0 matching locations');
+});
 for(const advanced of [false,true])test(`TICON ${advanced?'advanced':'legacy'} calculated tides open directly with distinct pins`,async({page})=>{
  if(advanced)await page.addInitScript(()=>{window.useAdvancedMarkersFixture=true;});
  let optional=0;page.on('request',r=>{if(/\/stations\/ticon-.*\/(context|nearby|photo|product)\b/.test(r.url()))optional++;});

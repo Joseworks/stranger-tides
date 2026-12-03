@@ -429,7 +429,17 @@
       "Nothing in this notice excludes rights or liability that cannot legally be excluded.": "Aucune disposition du présent avis n’exclut les droits ou responsabilités qui ne peuvent légalement être exclus.",
       "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.": "Les fournisseurs de données conservent leurs droits et les conditions de licence applicables. L’inclusion de leurs données ne signifie pas qu’ils approuvent Stranger Tides.",
       "Close": "Fermer",
-      "Free, noncommercial · Not for navigation. ⓘ": "Gratuit, non commercial · Ne pas utiliser pour naviguer. ⓘ"
+      "Free, noncommercial · Not for navigation. ⓘ": "Gratuit, non commercial · Ne pas utiliser pour naviguer. ⓘ",
+      "Map legend and data sources": "Légende de la carte et sources de données",
+      "TICON-4 tides": "Marées TICON-4",
+      "United States": "États-Unis",
+      "United Kingdom": "Royaume-Uni",
+      "Canada": "Canada",
+      "Gauge observations, official tide predictions and other products where available. Orange and purple show station capabilities, not data quality.": "Observations des marégraphes, prédictions officielles des marées et autres produits selon disponibilité. L’orange et le violet indiquent les capacités de la station, pas la qualité des données.",
+      "Union flag pins: measured water levels from UK tide gauges. Tide predictions are not supplied by this service.": "Repères au drapeau britannique : niveaux d’eau mesurés par des marégraphes britanniques. Ce service ne fournit pas de prédictions de marées.",
+      "Maple-leaf pins: Canadian observations, predictions and model forecasts where available. These are different products.": "Repères à la feuille d’érable : observations, prédictions et prévisions de modèles canadiens selon disponibilité. Ce sont des produits différents.",
+      "Teal diamonds: astronomical tides calculated from historical gauge harmonics. No live sensor, weather or storm surge. Heights are relative to the source record mean, not chart datum.": "Losanges turquoise : marées astronomiques calculées à partir des harmoniques historiques des marégraphes. Aucun capteur en direct, effet météorologique ou surcote de tempête. Les hauteurs sont relatives à la moyenne du relevé source, pas au zéro des cartes.",
+      "Check the station source, timestamp and height reference. Nearby records can describe the same physical gauge; their heights may use different references.": "Vérifiez la source, l’horodatage et la référence de hauteur de la station. Des relevés proches peuvent correspondre au même marégraphe ; leurs hauteurs peuvent utiliser des références différentes."
     }
   }
 }

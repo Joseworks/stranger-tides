@@ -429,7 +429,17 @@
       "Nothing in this notice excludes rights or liability that cannot legally be excluded.": "Nothing in this notice excludes rights or liability that cannot legally be excluded.",
       "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.": "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.",
       "Close": "Close",
-      "Free, noncommercial · Not for navigation. ⓘ": "Free, noncommercial · Not for navigation. ⓘ"
+      "Free, noncommercial · Not for navigation. ⓘ": "Free, noncommercial · Not for navigation. ⓘ",
+      "Map legend and data sources": "Map legend and data sources",
+      "TICON-4 tides": "TICON-4 tides",
+      "United States": "United States",
+      "United Kingdom": "United Kingdom",
+      "Canada": "Canada",
+      "Gauge observations, official tide predictions and other products where available. Orange and purple show station capabilities, not data quality.": "Gauge observations, official tide predictions and other products where available. Orange and purple show station capabilities, not data quality.",
+      "Union flag pins: measured water levels from UK tide gauges. Tide predictions are not supplied by this service.": "Union flag pins: measured water levels from UK tide gauges. Tide predictions are not supplied by this service.",
+      "Maple-leaf pins: Canadian observations, predictions and model forecasts where available. These are different products.": "Maple-leaf pins: Canadian observations, predictions and model forecasts where available. These are different products.",
+      "Teal diamonds: astronomical tides calculated from historical gauge harmonics. No live sensor, weather or storm surge. Heights are relative to the source record mean, not chart datum.": "Teal diamonds: astronomical tides calculated from historical gauge harmonics. No live sensor, weather or storm surge. Heights are relative to the source record mean, not chart datum.",
+      "Check the station source, timestamp and height reference. Nearby records can describe the same physical gauge; their heights may use different references.": "Check the station source, timestamp and height reference. Nearby records can describe the same physical gauge; their heights may use different references."
     }
   }
 }

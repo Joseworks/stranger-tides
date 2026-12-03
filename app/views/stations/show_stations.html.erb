@@ -60,7 +60,18 @@
          data-uk-extra-marker-icon="<%= asset_path('uk_extra_marker.svg') %>"
          data-maps-key="<%= ENV['STRANGER_TIDES_EMBED_MAPS_API_KEY'] %>"
          data-map-id="<%= ENV['STRANGER_TIDES_MAP_ID'] %>"></div>
-    <details class="map-legend"><summary><span class="station-swatch" aria-hidden="true"></span> <%= ui("Stations") %> <span class="station-swatch extra-swatch" aria-hidden="true"></span> <span id="legend-product"><%= ui("Stations with Extra Sensors") %></span><% if Ticon::Catalog.enabled? %> <span class="station-swatch ticon-swatch" aria-hidden="true"></span> <%= ui("Calculated tides") %><% end %></summary><p><%= ui("Each pin is one station. Tap overlapping pins to spread them out without zooming. Orange pin = other stations.") %> <span id="highlight-legend"><%= ui("Purple pin = specialized sensors.") %></span> <%= ui("Union flag pins mark UK Environment Agency gauges.") %></p><button id="extra-products-toggle" type="button" aria-pressed="false"><%= ui("Show matching stations only") %></button></details>
+    <details class="map-legend">
+      <summary aria-label="<%= ui("Map legend and data sources") %>"><span class="station-swatch" aria-hidden="true"></span> <%= ui("Stations") %> <span class="station-swatch extra-swatch" aria-hidden="true"></span> <span id="legend-product"><%= ui("Stations with Extra Sensors") %></span><% if Ticon::Catalog.enabled? %> <span class="station-swatch ticon-swatch" aria-hidden="true"></span> <span><%= ui("TICON-4 tides") %></span><% end %> <span aria-hidden="true">ⓘ</span></summary>
+      <p><%= ui("Each pin is one station. Tap overlapping pins to spread them out without zooming. Orange pin = other stations.") %> <span id="highlight-legend"><%= ui("Purple pin = specialized sensors.") %></span></p>
+      <dl class="data-source-guide">
+        <dt>NOAA CO-OPS · <%= ui("United States") %></dt><dd><%= ui("Gauge observations, official tide predictions and other products where available. Orange and purple show station capabilities, not data quality.") %></dd>
+        <dt>Environment Agency · <%= ui("United Kingdom") %></dt><dd><%= ui("Union flag pins: measured water levels from UK tide gauges. Tide predictions are not supplied by this service.") %></dd>
+        <% if ENV["STRANGER_TIDES_CANADA_ENABLED"] == "1" %><dt>CHS · <%= ui("Canada") %></dt><dd><%= ui("Maple-leaf pins: Canadian observations, predictions and model forecasts where available. These are different products.") %></dd><% end %>
+        <% if Ticon::Catalog.enabled? %><dt>TICON-4 · <%= ui("Calculated tides") %></dt><dd><%= ui("Teal diamonds: astronomical tides calculated from historical gauge harmonics. No live sensor, weather or storm surge. Heights are relative to the source record mean, not chart datum.") %></dd><% end %>
+      </dl>
+      <p><%= ui("Check the station source, timestamp and height reference. Nearby records can describe the same physical gauge; their heights may use different references.") %></p>
+      <button id="extra-products-toggle" type="button" aria-pressed="false"><%= ui("Show matching stations only") %></button>
+    </details>
   </section>
   <section id="station-panel" aria-labelledby="station-heading" hidden>
     <div class="panel-heading">

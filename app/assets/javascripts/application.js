@@ -22,5 +22,6 @@
 //= require station_history
 //= require canadian_products
 //= require station_extras
+//= require station_search
 //= require station_spread
 //= require stations

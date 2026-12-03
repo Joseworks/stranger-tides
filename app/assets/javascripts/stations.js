@@ -63,18 +63,18 @@
       future_hours: byId('future-hours').value, units: byId('height-units').value, zone: byId('display-zone').value,
       network: byId('station-network').value === 'noaa' ? null : byId('station-network').value,
       product: byId('station-product').value === 'specialized' ? null : byId('station-product').value,
-      layer: byId('station-layer').value === 'waterlevels' ? null : byId('station-layer').value })) {
+      layer: byId('station-layer').value === 'waterlevels' && byId('station-network').value !== 'all' ? null : byId('station-layer').value })) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
     window.history.replaceState(null, '', url);
   }
   function renderResults() {
-    const search = byId('station-search').value.trim().toLocaleLowerCase();
+    const search = window.StationSearch.terms(byId('station-search').value);
     const layer = byId('station-layer').value;
     if (layer !== 'additional') lastLayer = layer;
     byId('extra-products-toggle').setAttribute('aria-pressed', String(layer === 'additional'));
     filtered = stations.filter(s => (layer === 'all' || (layer === 'additional' ? highlighted(s) : capabilities(s).includes(layer))) &&
-      `${s.station_name} ${s.station_id} ${s.state || ''}`.toLocaleLowerCase().includes(search));
+      window.StationSearch.matches(s, search));
     text('result-count', tr`${filtered.length} matching locations`);
     text('highlight-legend', tr`Purple pin = ${highlightedLabel().toLocaleLowerCase()}.`);
     text('legend-product', byId('station-product').value === 'specialized' ? tr('Stations with Extra Sensors') : highlightedLabel());
@@ -568,11 +568,13 @@
     if (!byId('station-explorer')) return;
     text('location-origin', window.location.host);
     const params = new URL(window.location.href).searchParams;
+    let explicitLayer = params.has('layer');
     for (const [key, id] of [['hours', 'history-hours'], ['future_hours', 'future-hours'], ['units', 'height-units'], ['zone', 'display-zone'], ['product', 'station-product'], ['layer', 'station-layer'], ['network', 'station-network']]) {
       const value = params.get(key); if ([...byId(id).options].some(o => o.value === value)) byId(id).value = value;
     }
     if (params.get('station')?.startsWith('ticon-') && byId('full_map').dataset.ticonEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'ticon';
     if ((byId('station-network').value === 'ticon' || params.get('station')?.startsWith('ticon-')) && !params.has('layer')) byId('station-layer').value = 'tidepredictions';
+    if (byId('station-network').value === 'all' && !params.has('layer')) byId('station-layer').value = 'all';
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
     if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
     byId('open-chs-notice').addEventListener('click', () => {
@@ -583,12 +585,13 @@
     byId('site-notice').addEventListener('close', updateAttribution);
     byId('station-network').addEventListener('change', () => {
       if (byId('station-network').value === 'ticon') byId('station-layer').value = 'tidepredictions';
+      if (byId('station-network').value === 'all' && !explicitLayer) byId('station-layer').value = 'all';
       updateUrl(); loadCatalog();
     });
     byId('station-search').addEventListener('input', () => { visibleCount = 100; renderResults(); });
-    byId('station-layer').addEventListener('change', () => { visibleCount = 100; renderResults(); updateUrl(); });
+    byId('station-layer').addEventListener('change', () => { explicitLayer = true; visibleCount = 100; renderResults(); updateUrl(); });
     byId('station-product').addEventListener('change', () => { visibleCount = 100; renderResults(); updateUrl(); });
-    byId('extra-products-toggle').addEventListener('click', () => { byId('station-layer').value = byId('station-layer').value === 'additional' ? lastLayer : 'additional'; visibleCount = 100; renderResults(); updateUrl(); });
+    byId('extra-products-toggle').addEventListener('click', () => { explicitLayer = true; byId('station-layer').value = byId('station-layer').value === 'additional' ? lastLayer : 'additional'; visibleCount = 100; renderResults(); updateUrl(); });
     byId('more-stations').addEventListener('click', () => { visibleCount += 100; renderResults(); });
     byId('close-station').addEventListener('click', closeStation);
     byId('station-panel').addEventListener('keydown', event => { if (event.key === 'Escape' && !event.target.closest('input,select,textarea')) closeStation(); });

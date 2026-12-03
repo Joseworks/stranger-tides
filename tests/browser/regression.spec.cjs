@@ -21,6 +21,8 @@ test('search, layers, and fingerprinted markers expose the complete catalog', as
   await page.getByLabel('Find a station', { exact: true }).fill('MN');
   await reveal(page, station(page, '9099064')); await expect(station(page, '9099064')).toBeVisible();
   await expect(station(page, '9414290')).toHaveCount(0);
+  await page.getByLabel('Find a station', { exact: true }).fill('Duluth, MN 9099064');
+  await expect(station(page, '9099064')).toBeVisible();
   await page.getByLabel('Find a station', { exact: true }).fill('');
   await reveal(page, page.getByLabel('Show stations', { exact: true })); await page.getByLabel('Show stations', { exact: true }).selectOption('tidepredictions');
   await reveal(page, station(page, 'TWC0331')); await expect(station(page, 'TWC0331')).toBeVisible();
@@ -40,6 +42,8 @@ for (const advanced of [false, true]) {
     const picker=page.getByRole('dialog',{name:'Choose an overlapping station'});
     await reveal(page, picker); await expect(picker).toBeVisible(); await expect(picker.locator('.spread-station')).toHaveCount(2);
     await expect(picker.locator('line')).toHaveCount(2);
+    await picker.getByRole('searchbox',{name:'Search overlapping stations'}).fill('MN / DULUTH');
+    await expect(picker.locator('.spread-station')).toHaveCount(1);
     await reveal(page, picker.getByRole('button', {includeHidden:true, name:'Duluth, MN 9099064',exact:true})); await picker.getByRole('button', {includeHidden:true, name:'Duluth, MN 9099064',exact:true}).click();
     await expect(chart(page)).toHaveText('Duluth, MN'); await expect(picker).toHaveCount(0);
     await expect(page.locator('#full_map')).toHaveAttribute('data-zoom','0');
