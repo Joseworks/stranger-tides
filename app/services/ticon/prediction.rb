@@ -56,9 +56,7 @@ module Ticon
     def run(input)
       python = ENV.fetch('TICON_PYTHON', 'python3')
       script = Rails.root.join('script/ticon/predict.py').to_s
-      environment = { 'OPENBLAS_NUM_THREADS' => '1', 'OMP_NUM_THREADS' => '1',
-                      'PATH' => ENV.fetch('PATH') }
-      Open3.popen3(environment, python, '-I', script,
+      Open3.popen3(worker_environment, python, '-I', script,
                    unsetenv_others: true) do |stdin, stdout, stderr, process|
         stdin.write(input.to_json)
         stdin.close
@@ -75,6 +73,12 @@ module Ticon
       end
     rescue SystemCallError, IOError, JSON::ParserError
       raise Noaa::Unavailable, 'The TICON-4 prediction engine is unavailable.'
+    end
+
+    def worker_environment
+      # Heroku's Python links its shared runtime through this buildpack-provided path.
+      ENV.slice('LD_LIBRARY_PATH').merge('OPENBLAS_NUM_THREADS' => '1', 'OMP_NUM_THREADS' => '1',
+                                         'PATH' => ENV.fetch('PATH'))
     end
 
     def validate_output(data, success, input)

@@ -70,3 +70,15 @@ A separately restricted development Google Maps key is needed for local map tile
 remain usable through the existing map-failure fallback. Select the global calculated network
 under Filters. Staging needs the official Python buildpack before Ruby and an explicit TICON flag.
 No app buildpack, deployed flag, database or paid resource has been changed by this feature.
+
+## Hosted runtime verification
+
+The first staging Eco runner exposed a Heroku-specific startup requirement: the isolated worker
+could not load `libpython3.12.so.1.0` without the buildpack's `LD_LIBRARY_PATH`. A staging diagnostic
+confirmed startup succeeds when only that runtime path joins the existing PATH/BLAS allowlist.
+`unsetenv_others`, isolated Python mode and the socket prohibition remain enabled. An actual
+executable subprocess regression confirms runtime-path forwarding and exclusion of an application
+secret. Full Rails suite now188examples passes; no secret/configuration values are logged.
+Evidence: `../ticon-staging-diagnostic.log`, `../ticon-staging-diagnostic-fixed.log`,
+`../ticon-heroku-runtime-rails.log`, `../ticon-heroku-runtime-lint.log`.
+The TICON feature stays disabled on staging until full real report/history calculations pass.

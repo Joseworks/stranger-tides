@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
+require 'rbconfig'
+require 'tempfile'
 
 RSpec.describe Ticon::Prediction do
   let(:station) do
@@ -29,5 +31,24 @@ RSpec.describe Ticon::Prediction do
     expect { reader.send(:validate_output, '[0, 1]', true, input) }.to raise_error(Noaa::Unavailable)
     expect { reader.send(:validate_output, '[0]', false, input) }.to raise_error(Noaa::Unavailable)
     expect { reader.send(:validate_output, '[null]', true, input) }.to raise_error(Noaa::Unavailable)
+  end
+
+  it 'passes the hosting runtime library path without inheriting application secrets' do
+    keys = %w[TICON_PYTHON LD_LIBRARY_PATH TICON_TEST_SECRET]
+    previous = keys.index_with { |key| ENV.fetch(key, nil) }
+    Tempfile.create(['ticon-worker', '.rb']) do |file|
+      file.write("#!#{RbConfig.ruby}\nrequire 'json'\nSTDIN.read\n" \
+                 "puts JSON.generate([ENV['LD_LIBRARY_PATH'] == '/test/runtime' && " \
+                 "!ENV.key?('TICON_TEST_SECRET') ? 1 : 0])\n")
+      file.flush
+      File.chmod(0o700, file.path)
+      ENV['TICON_PYTHON'] = file.path
+      ENV['LD_LIBRARY_PATH'] = '/test/runtime'
+      ENV['TICON_TEST_SECRET'] = 'must-not-reach-worker'
+      points = described_class.new(station, units: 'metric').read(first, first)
+      expect(points.pluck(:value)).to eq([1])
+    end
+  ensure
+    previous&.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
   end
 end
