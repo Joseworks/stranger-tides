@@ -63,7 +63,10 @@ class StationsController < ApplicationController
   def uk_station? = params[:id].to_s.start_with?('ea-')
   def canadian_station? = params[:id].to_s.start_with?('chs-')
 
+  def ticon_station? = params[:id].to_s.start_with?('ticon-')
+
   def station_provider
+    return Ticon if ticon_station?
     return EnvironmentAgency if uk_station?
     return Chs if canadian_station?
 
@@ -71,6 +74,10 @@ class StationsController < ApplicationController
   end
 
   def find_station
+    if ticon_station? && !Ticon::Catalog.enabled?
+      raise Noaa::NoData, 'The TICON-4 preview is not enabled on this app.'
+    end
+
     if canadian_station? && ENV['STRANGER_TIDES_CANADA_ENABLED'] != '1'
       raise Noaa::NoData, 'The Canadian preview is not enabled on this app.'
     end
@@ -79,6 +86,11 @@ class StationsController < ApplicationController
   end
 
   def noaa_station
+    if ticon_station?
+      raise Noaa::NoData,
+            'TICON-4 supplies calculated tides, not live measurements or extra sensors.'
+    end
+
     raise Noaa::NoData, 'This product is not supplied by the UK tide-gauge API.' if uk_station?
     if canadian_station?
       raise Noaa::NoData, 'Choose an available product from the Canadian station report.'

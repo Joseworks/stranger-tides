@@ -4,13 +4,14 @@ class StationNetworks
   def initialize(network)
     @network = network
     raise Noaa::NoData, 'Choose a supported station network.' unless %w[noaa uk canada
-                                                                        all].include?(network)
+                                                                        all ticon].include?(network)
   end
 
   def call
     return uk if @network == 'uk'
     return noaa if @network == 'noaa'
     return canada if @network == 'canada'
+    return ticon if @network == 'ticon'
 
     warnings = []
     results = providers.filter_map do |retrieve|
@@ -29,8 +30,18 @@ class StationNetworks
 
   def providers
     result = [-> { noaa }, -> { uk }]
+    result << -> { ticon } if Ticon::Catalog.enabled?
     result << -> { canada } if ENV['STRANGER_TIDES_CANADA_ENABLED'] == '1'
     result
+  end
+
+  def ticon
+    unless Ticon::Catalog.enabled?
+      raise Noaa::NoData, 'The TICON-4 preview is not enabled on this app.'
+    end
+
+    catalog = Ticon::Catalog.new
+    { stations: catalog.stations, status: { stale: false }, source: catalog.metadata }
   end
 
   def noaa

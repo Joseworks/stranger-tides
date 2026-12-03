@@ -1,0 +1,19 @@
+# Free, offline TICON-4 synthesis. User-approved pyTMD and pinned runtime dependencies.
+certifi==2026.11.20
+flexcache==0.3
+flexparser==0.4
+h5netcdf==1.8.3
+lxml==6.2.1
+numpy==2.5.5
+packaging==26.4
+pandas==3.1.2
+Pint==0.26.2
+platformdirs==4.14.9
+pyproj==3.7.2
+python-dateutil==4.0.0
+pyTMD==3.1.0
+scipy==1.18.1
+timescale==0.1.3
+typing_extensions==4.16.0
+tzdata==2026.6
+xarray==2026.9.0

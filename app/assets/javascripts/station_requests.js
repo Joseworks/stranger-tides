@@ -3,8 +3,8 @@
   let canadianTail = Promise.resolve();
   window.StationRequests = {
     fetch(url, options = {}) {
-      const canadian = String(url).startsWith('/stations/chs-') ||
-        (String(url).startsWith('/stations.json?') && ['canada', 'all'].includes(new URL(url, location.href).searchParams.get('network')));
+      const canadian = String(url).startsWith('/stations/chs-') || String(url).startsWith('/stations/ticon-') ||
+        (String(url).startsWith('/stations.json?') && ['canada', 'ticon', 'all'].includes(new URL(url, location.href).searchParams.get('network')));
       if (!canadian) return fetch(url, options);
       const {signal, ...parameters} = options;
       const check = () => {if (signal?.aborted) throw new DOMException('The request was cancelled.', 'AbortError');};
