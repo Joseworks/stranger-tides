@@ -38,12 +38,12 @@ RSpec.describe Ticon::Prediction do
     previous = keys.index_with { |key| ENV.fetch(key, nil) }
     Tempfile.create(['ticon-worker', '.rb']) do |file|
       file.write("#!#{RbConfig.ruby}\nrequire 'json'\nSTDIN.read\n" \
-                 "puts JSON.generate([ENV['LD_LIBRARY_PATH'] == '/test/runtime' && " \
+                 "puts JSON.generate([ENV['LD_LIBRARY_PATH'].to_s.end_with?('/test/runtime') && " \
                  "!ENV.key?('TICON_TEST_SECRET') ? 1 : 0])\n")
-      file.flush
+      file.close
       File.chmod(0o700, file.path)
       ENV['TICON_PYTHON'] = file.path
-      ENV['LD_LIBRARY_PATH'] = '/test/runtime'
+      ENV['LD_LIBRARY_PATH'] = [previous['LD_LIBRARY_PATH'], '/test/runtime'].compact.join(':')
       ENV['TICON_TEST_SECRET'] = 'must-not-reach-worker'
       points = described_class.new(station, units: 'metric').read(first, first)
       expect(points.pluck(:value)).to eq([1])
