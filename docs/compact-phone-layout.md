@@ -28,3 +28,11 @@ Independent review found no remaining actionable issue and inspected390×844 and
 Native local browser verified compact geometry and About access. Baseline screenshot:
 `../../outputs/phone-space-before.jpg`. Current-head Linux CI and staging acceptance must be recorded
 in the PR/checkpoint before release readiness is claimed.
+
+## Desktop footer follow-up
+
+The later shared-footer design supersedes desktop restoration of the full credit
+paragraphs described above. Full provider credits now stay in About at every width;
+desktop has concise live source links and direct CHS-notice access. The header,
+toolbar and compact footer share one dark teal token. Header descriptions still
+return to their desktop positions. See [project interface guidelines](ui-guidelines.md).

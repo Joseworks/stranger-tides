@@ -938,6 +938,32 @@ test('dense overlapping stations have bounded radial pages and search reaches ev
   await page.evaluate(()=>fixtureMap.setCenter({lat:40,lng:-120})); await expect(picker).toHaveCount(0);
 });
 
+for(const advanced of [false,true])test(`large ${advanced?'advanced':'legacy'} catalogs draw representative real pins and keep every overlap selectable`,async({page})=>{
+  await page.addInitScript(()=>{window.delayMarkerProjection=true;});
+  if(advanced)await page.addInitScript(()=>{window.useAdvancedMarkersFixture=true;});
+  await page.route('**/stations.json',async route=>{
+    const response=await route.fetch(),payload=await response.json(),base=payload.stations.find(s=>s.station_id==='9414290');
+    payload.stations=[...Array.from({length:4999},(_,i)=>({...base,station_id:String(9600000+i),station_name:`Harbor ${i}`})),base];
+    await route.fulfill({response,json:payload});
+  });
+  await page.goto('/');await expect(page.locator('#result-count')).toHaveText('5000 matching locations');
+  await expect(page.locator('#full_map button:not(#map-locate)')).toHaveCount(0);
+  await page.evaluate(()=>{window.delayMarkerProjection=false;fixtureOverlay.draw();});
+  const pin=page.locator('#full_map').getByRole('button',{name:'Harbor 0, CA 9600000',exact:true});
+  await expect(pin).toBeVisible();await expect(page.locator('#full_map button:not(#map-locate)')).toHaveCount(1);
+  await pin.click();const picker=page.getByRole('dialog',{name:'Choose an overlapping station'});
+  await expect(picker.getByRole('status')).toHaveText('1–6 of 5000');
+  await picker.getByRole('searchbox',{name:'Search overlapping stations'}).fill('San Francisco, CA 9414290');
+  await expect(picker.locator('.spread-station')).toHaveCount(1);await picker.locator('.spread-station').click();
+  await expect(chart(page)).toHaveText('San Francisco, CA');await expect(page.locator('#full_map')).toHaveAttribute('data-zoom','3');
+  await expect(page.locator('#full_map').getByRole('button',{name:'San Francisco, CA 9414290',exact:true})).toBeVisible();
+  await reveal(page,page.locator('#close-station'));await page.locator('#close-station').click();
+  await expect(page.locator('#full_map button:not(#map-locate)')).toHaveCount(1);
+  await page.locator('#station-search').fill('San Francisco, CA');
+  await expect(page.locator('#result-count')).toHaveText('1 matching locations');
+  await expect(station(page,'9414290')).toBeVisible();
+});
+
 
 test('an isolated individual pin opens its report and restores focus without zooming', async ({page}) => {
   await page.goto('/');

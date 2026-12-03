@@ -44,8 +44,8 @@
     set map(value) {if (!value) this.button?.remove();}
   }
   class OverlayView {
-    setMap(map) {this.map=map; this.onAdd(); this.draw();}
-    getProjection() {return {fromLatLngToContainerPixel:value=>this.map.project(value),getWorldWidth:()=>256*2**this.map.zoom};}
+    setMap(map) {this.map=map; window.fixtureOverlay=this; this.onAdd(); this.draw();}
+    getProjection() {if(window.delayMarkerProjection)return;return {fromLatLngToContainerPixel:value=>this.map.project(value),getWorldWidth:()=>256*2**this.map.zoom};}
     static preventMapHitsAndGesturesFrom() {}
   }
   class InfoWindow {

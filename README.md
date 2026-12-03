@@ -127,3 +127,5 @@ Copyright (c) 2015 [Jose C Fernandez](https://www.joseworks.org/) — MIT Licens
 [![Stargazers over time](https://starchart.cc/Joseworks/stranger-tides.svg?variant=adaptive)](https://starchart.cc/Joseworks/stranger-tides) 
 
 Physical phone/tablet verification uses the [Brave Android and Safari acceptance checklist](docs/device-acceptance.md); browser emulation does not certify native permission or fullscreen behavior.
+
+UI changes follow the [project interface guidelines](docs/ui-guidelines.md), including shared header/footer styling, compact source links and complete attribution in About.

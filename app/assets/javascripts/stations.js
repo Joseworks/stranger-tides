@@ -8,6 +8,7 @@
   let locationPosition, locationIntent = 0;
   let lastLayer = 'waterlevels';
   let measurementLimit = 1000, lastFetchAttempt = 0;
+  let markerFrame = 0, markerReset = false;
   const REFRESH_INTERVAL = 6 * 60000;
   const extras = station => (station.additional_products || []).length > 0;
   const specializedProducts = ['conductivity', 'salinity', 'specific_gravity', 'visibility', 'air_gap'];
@@ -91,9 +92,37 @@
   }
   function renderMarkers(force = false) {
     if (!map) return;
-    if (force) spread?.close();
+    markerReset ||= force;
+    if (markerFrame) return;
+    markerFrame = requestAnimationFrame(() => {
+      markerFrame = 0;
+      if (markerReset) spread?.close();
+      markerReset = false;
+      drawMarkers();
+    });
+  }
+  function drawMarkers() {
     const bounds = map.getBounds?.();
-    const visible = filtered.filter(s => !bounds || bounds.contains({lat: Number(s.latitude), lng: Number(s.longitude)}));
+    const projection = spread?.projection(), origin = projection?.fromLatLngToContainerPixel({lat: 0, lng: 0});
+    if (!bounds || !origin) return;
+    let visible = filtered.filter(s => bounds.contains({lat: Number(s.latitude), lng: Number(s.longitude)}));
+    if (visible.length > 200) {
+      // Retain real pins at their real locations; hidden overlaps remain in the radial picker.
+      const cells = new Set(), world = projection.getWorldWidth();
+      if (!Number.isFinite(world) || world <= 0) return;
+      visible = visible.filter(station => {
+        const point = projection.fromLatLngToContainerPixel({lat: Number(station.latitude), lng: Number(station.longitude)});
+        if (!point) return false;
+        const x = ((point.x - origin.x + world / 2) % world + world) % world;
+        const y = point.y - origin.y + world / 2;
+        const key = `${Math.floor(x / 16)}:${Math.floor(y / 16)}:${markerUrl(station)}`;
+        if (cells.has(key)) return false;
+        cells.add(key); return true;
+      });
+      if (selected && bounds.contains({lat: Number(selected.latitude), lng: Number(selected.longitude)}) &&
+          filtered.some(station => station.station_id === selected.station_id) &&
+          !visible.some(station => station.station_id === selected.station_id)) visible.push(selected);
+    }
     const ids = new Set(visible.map(s => s.station_id));
     markers.forEach((marker, id) => {
       if (!ids.has(id)) {if (marker.setMap) marker.setMap(null); else marker.map = null; markers.delete(id);}
@@ -181,7 +210,7 @@
       map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(locationControl);
       infoWindow = new google.maps.InfoWindow({disableAutoPan: true});
       spread = window.StationSpread.create({map, host: byId('full_map'), label: stationLabel, extras: highlighted,
-        select: station => selectStation(station, {preserveViewport: true})});
+        select: station => selectStation(station, {preserveViewport: true}), redraw: () => renderMarkers()});
       if (byId('station-network').value === 'canada' && !selected) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
       if (byId('station-network').value === 'ticon' && !selected) {map.setCenter({lat:20,lng:0});map.setZoom(2);}
       if (byId('station-network').value === 'uk' && !selected) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
@@ -210,6 +239,7 @@
     byId('noaa-station-link').href = (isUk(station) || isCanada(station) || isTicon(station)) ? station.source_url : `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.station_id)}`;
     byId('noaa-station-link').textContent = isTicon(station) ? tr('View TICON-4 source data') : isCanada(station) ? tr('View this station at CHS') : isUk(station) ? tr('View this station at Environment Agency') : tr('View this station at NOAA');
     positionSelectedStation({preserveViewport});
+    renderMarkers();
     updateSelectedMarkers();
     const heading = byId('station-heading'), bounds = heading.getBoundingClientRect();
     if (bounds.top >= 0 && bounds.bottom <= window.innerHeight) heading.focus({ preventScroll: true });
@@ -462,6 +492,7 @@
     generation++; pending?.abort(); spread?.close(); selected = null; report = null; window.StationPhotos.reset(); clearChart(); window.StationExtras.reset(); window.StationHistory.reset(); infoWindow?.close();
     byId('station-panel').hidden = true; updateAttribution(); updateUrl();
     window.StationLayout.closed();
+    renderMarkers();
     updateSelectedMarkers();
     if (savedFocus?.isConnected) {
       if (savedFocus.closest('#station-list')) window.StationLayout.openDrawer('list');
@@ -509,6 +540,7 @@
     const canadian = stations.some(isCanada) || isCanada(selected);
     byId('chs-attribution').hidden = !canadian;
     if (byId('ticon-attribution')) byId('ticon-attribution').hidden = !stations.some(isTicon) && !isTicon(selected);
+    document.querySelectorAll('[data-credit-for]').forEach(node => {node.hidden = byId(node.dataset.creditFor).hidden;});
     const notice = byId('chs-notice');
     if (!canadian && notice.open) notice.close();
     if (canadian && !notice.dataset.shown && !byId('site-notice').open) {
@@ -577,10 +609,12 @@
     if (byId('station-network').value === 'all' && !params.has('layer')) byId('station-layer').value = 'all';
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
     if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
-    byId('open-chs-notice').addEventListener('click', () => {
+    const openChsNotice = () => {
       if (byId('site-notice').open) byId('site-notice').close();
       byId('chs-notice').showModal();
-    });
+    };
+    byId('open-chs-notice').addEventListener('click', openChsNotice);
+    byId('footer-chs-notice').addEventListener('click', openChsNotice);
     byId('open-site-notice').addEventListener('click', () => byId('site-notice').showModal());
     byId('site-notice').addEventListener('close', updateAttribution);
     byId('station-network').addEventListener('change', () => {
