@@ -115,7 +115,7 @@ test('Great Lakes chart uses IGLD and closes with focus restored', async ({ page
   await expect(page.locator('.latest-reading')).toContainText('602.18 ft above IGLD');
   await expect(page.locator('#station-heading')).toHaveText('Duluth, MN');
   await expect(station(page, '9099064')).toContainText('Duluth, MN');
-  await expect(page.locator('.datum-explanation')).toContainText('rather than tide height');
+  await expect(page.locator('#station-summary .datum-explanation')).toContainText('rather than tide height');
   await expect(page.locator('#station-summary')).toContainText('Variation 0.06 ft');
   expect(await page.evaluate(() => chart_graph_partial.yAxis[0].axisTitle.textStr)).toBe('Lake-level elevation (ft, IGLD)');
   await reveal(page, page.getByRole('button', {includeHidden:true,  name: 'Close station details', exact: true })); await page.getByRole('button', {includeHidden:true,  name: 'Close station details', exact: true }).click();

@@ -35,7 +35,13 @@ Evidence: `../ticon-python-tests.log`, `../ticon-scientific.log`, `../ticon-max-
 zero/negative values, metre/foot conversion and explicit unavailable-engine responses.
 48 focused desktop/mobile Chromium renderer/layout checks and two 320/1280px preview checks pass.
 Those browser tests use explicitly synthetic chart values. Actual scientific output is verified
-separately above. Full existing browser regressions are running at this checkpoint.
+separately above. Full local browser regressions: 250 passed; two Great Lakes assertions initially
+matched both a lake explanation and a hidden TICON note. Scoping those assertions to the station
+summary preserves the original checks; both desktop/mobile reruns pass (252 checks covered).
+Evidence: `../ticon-full-browser.log`, `../ticon-great-lakes-rerun.log`.
+The initial remote workflow failed before creating jobs because an unquoted command contained
+YAML's colon-space delimiter. The command is now quoted and all workflow run fields parse as strings.
+Linux CI must complete on the corrected head before staging or merge readiness is claimed.
 
 RuboCop: 102 files, no offenses. Brakeman: zero errors/warnings. PyPI published vulnerability metadata
 for all 18 exact pinned Python versions contains no reported advisories as checked on this date;
