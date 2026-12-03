@@ -32,6 +32,19 @@ test('compact legend identifies TICON and expands source differences within the 
   expect(await page.evaluate(()=>({x:scrollX,y:scrollY}))).toEqual(before);
   await summary.focus();await page.keyboard.press('Enter');await expect(legend.locator('dl')).toBeHidden();
  }
+ await page.setViewportSize({width:320,height:568});await page.goto(`/?network=ticon&station=${station}`);
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+ await page.locator('#expand-station').click();
+ const legend=page.locator('.map-legend'),summary=legend.locator('summary');
+ const before=await page.evaluate(()=>scrollY);
+ await summary.click();await expect(legend.locator('dl')).toBeVisible();
+ expect((await legend.boundingBox()).height).toBeGreaterThanOrEqual(200);
+ await legend.evaluate(e=>{e.scrollTop=e.scrollHeight;});
+ const bounds=await summary.boundingBox();expect(bounds.y).toBeGreaterThanOrEqual(0);
+ expect(bounds.height).toBeGreaterThanOrEqual(44);await expect(summary).toBeInViewport();
+ await expect(legend.locator('#extra-products-toggle')).toBeInViewport();
+ expect(await page.evaluate(()=>scrollY)).toBe(before);
+ await summary.click();await expect(legend.locator('dl')).toBeHidden();
 });
 test('all-network search finds copied names, country codes and source IDs without changing the current report',async({page})=>{
  await page.goto('/?network=all&station=9414290');

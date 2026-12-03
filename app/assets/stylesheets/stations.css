@@ -134,6 +134,8 @@ th, td { padding: 7px; border-bottom: 1px solid var(--border); }
   .latest-reading strong { font-size: 2rem; } #station-summary { padding-top: 8px; }
   #next-events { margin-top: 10px; gap: 8px; } #next-events p { margin: 7px 0; }
   .drawer { top: 70px; left: 10px; width: min(360px, calc(100% - 20px)); max-height: calc(100% - 82px); }
+  .map-legend[open] { position: fixed; bottom: 72px; z-index: 6; max-height: min(440px, calc(100dvh - 192px)); max-width: min(350px, calc(100% - 44px)); }
+  .map-legend[open] summary { position: sticky; top: -6px; background: white; padding-block: 6px; }
 }
 @media (max-height: 500px) and (min-width: 560px) {
   .has-station, .has-station.panel-expanded { grid-template: 60px minmax(0,1fr) / minmax(0,1fr) minmax(300px, 44%) !important; }
