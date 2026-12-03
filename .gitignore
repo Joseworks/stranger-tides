@@ -43,3 +43,7 @@
 /playwright-report/
 /test-results/
 /.continuity/
+
+# Python prediction-worker caches
+__pycache__/
+*.py[cod]
