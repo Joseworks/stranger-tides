@@ -575,7 +575,10 @@
     if ((byId('station-network').value === 'ticon' || params.get('station')?.startsWith('ticon-')) && !params.has('layer')) byId('station-layer').value = 'tidepredictions';
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
     if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
-    byId('open-chs-notice').addEventListener('click', () => byId('chs-notice').showModal());
+    byId('open-chs-notice').addEventListener('click', () => {
+      if (byId('site-notice').open) byId('site-notice').close();
+      byId('chs-notice').showModal();
+    });
     byId('open-site-notice').addEventListener('click', () => byId('site-notice').showModal());
     byId('site-notice').addEventListener('close', updateAttribution);
     byId('station-network').addEventListener('change', () => {

@@ -108,14 +108,23 @@ th, td { padding: 7px; border-bottom: 1px solid var(--border); }
 .history-form input, .history-form select { width: 100%; }
 #history-export { background: #087e83; color: white; }
 @media (max-width: 899px) {
-  #site-footer { max-height: 22dvh; overflow: auto; scrollbar-width: thin; }
-  #header { padding: 10px 14px; } .brand { font-size: 1.2rem; }
-  #station-explorer { grid-template-rows: 66px minmax(0, 1fr); }
-  .explorer-toolbar { padding: 8px 10px; gap: 6px; }
+  #header { padding: 4px 14px; }
+  #site-footer { padding: 0 12px env(safe-area-inset-bottom); }
+  #site-footer .notice-action { display: flex; align-items: center; justify-content: center; width: 100%; font-size: 0; padding: 4px 0; }
+  #site-footer .notice-action::after { content: attr(data-compact-label); font-size: .75rem; line-height: 1.35; }
+  #header .language-control { top: 4px; }
+  #about-app-description .header-caption, #about-app-description .header-credit { margin: 8px 0; color: inherit; font-size: .85rem; }
+  #about-data-credits > span { display: block; }
+  #about-data-credits p { margin: 10px 0; }
+  #about-data-credits a { display: inline-flex; align-items: center; min-height: 44px; }
+  #about-data-credits .text-action { min-height: 44px; }
+  .brand { font-size: 1.2rem; }
+  #station-explorer { grid-template-rows: 60px minmax(0, 1fr); }
+  .explorer-toolbar { padding: 6px 10px; gap: 6px; }
   .explorer-toolbar > button { font-size: .8rem; padding: 6px 9px; }
   .search-field { min-width: 0; } #station-search { font-size: .9rem; padding: 8px; }
-  .has-station { grid-template: 66px minmax(0, 1fr) minmax(0, 46%) / minmax(0,1fr) !important; }
-  .has-station.panel-expanded { grid-template-rows: 66px minmax(0, .28fr) minmax(0, .72fr) !important; }
+  .has-station { grid-template: 60px minmax(0, 1fr) minmax(0, 46%) / minmax(0,1fr) !important; }
+  .has-station.panel-expanded { grid-template-rows: 60px minmax(0, .28fr) minmax(0, .72fr) !important; }
   #station-panel { grid-row: 3; grid-column: 1; border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); }
   #expand-station { display: block; } .panel-heading { padding: 10px 14px 5px; } h1 { font-size: 1.1rem; }
   .station-body { padding: 0 14px 12px; } .station-tabs button { padding: 7px 3px; }

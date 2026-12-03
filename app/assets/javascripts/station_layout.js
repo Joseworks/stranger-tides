@@ -45,6 +45,24 @@
   }
   document.addEventListener('DOMContentLoaded', () => {
     if (!byId('station-explorer')) return;
+    // Keep the original source links and their handlers; compact screens show them in About.
+    const compact = matchMedia('(max-width: 899px)'), notice = byId('site-notice');
+    const placements = [
+      ...[...document.querySelectorAll('.header-caption, .header-credit')].map(node => [node, byId('about-app-description')]),
+      ...['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'].map(id => [byId(id), byId('about-data-credits')])
+    ].filter(([node]) => node).map(([node, target]) => {
+      const home = document.createComment('compact content home'); node.before(home);
+      return {node, target, home};
+    });
+    function compactChrome() {
+      const active = document.activeElement, movedFocus = placements.some(({node}) => node.contains(active));
+      placements.forEach(({node, target, home}) => compact.matches ? target.append(node) : home.after(node));
+      byId('about-app-description').hidden = !compact.matches;
+      byId('about-data-credits').hidden = !compact.matches;
+      if (movedFocus) (notice.open ? notice.querySelector('button') : byId('open-site-notice')).focus({preventScroll:true});
+      reflow();
+    }
+    compact.addEventListener('change', compactChrome); compactChrome();
     const params = new URLSearchParams(location.search), initial = params.get('tab');
     linkedStation = params.get('station');
     view = views.includes(initial) ? initial : params.has('begin_date') ? 'history' : 'tides';

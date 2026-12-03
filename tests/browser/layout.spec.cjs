@@ -13,7 +13,7 @@ test('footer disclaimer opens on request, translates, and restores keyboard focu
     const trigger=page.locator('#open-site-notice'),dialog=page.locator('#site-notice');
     await expect(dialog).not.toBeVisible();
     await trigger.focus();await trigger.press('Enter');
-    await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading')).toHaveText(title);
+    await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading',{level:2})).toHaveText(title);
     await expect(dialog).toContainText('JoseWorks Technologies LLC');
     await expect(dialog.getByRole('button')).toHaveText({en:'Close',es:'Cerrar',fr:'Fermer',de:'Schließen'}[locale]);
     await expect(dialog.getByRole('button')).toBeFocused();
@@ -47,16 +47,17 @@ test('footer disclaimer fits phone, tablet and desktop with reachable touch cont
 test('map-first home keeps search and map visible with filters and results tucked away',async({page})=>{
   await page.goto('/');await expect(page.getByRole('region',{name:'Map',exact:true})).toBeVisible();
   await expect(page.locator('#station-list')).toBeHidden();await expect(page.locator('#station-filters')).toBeHidden();
+  const compact=page.viewportSize().width<900;if(compact)await page.locator('#open-site-notice').click();
   const caption=page.locator('.header-caption');await expect(caption).toHaveText('Explore water levels, tide predictions and station conditions through an interactive map.');await expect(caption).toBeVisible();
   await expect(page.locator('.header-credit')).toHaveText('A Ruby on Rails demonstration by JoseWorks Technologies LLC.');
   await expect(page.getByRole('link',{name:'JoseWorks Technologies LLC',exact:true})).toHaveAttribute('href','https://www.joseworks.org');
-  const footer=page.getByRole('contentinfo');await expect(footer).toContainText('Data provided by NOAA’s National Ocean Service');
+  const footer=page.getByRole('contentinfo');await expect(page.locator(compact?'#about-data-credits':'#site-footer')).toContainText('Data provided by NOAA’s National Ocean Service');
   await expect(page.locator('#noncommercial-notice')).toHaveText('Free, noncommercial demonstration · Not for navigation.');
-  await expect(footer.getByRole('link',{name:'NOAA',exact:true})).toHaveAttribute('href','https://www.noaa.gov/');
-  await expect(footer.getByRole('link',{name:'National Ocean Service',exact:true})).toHaveAttribute('href','https://oceanservice.noaa.gov/');
-  await expect(footer.getByRole('link',{name:'Center for Operational Oceanographic Products and Services (CO-OPS)',exact:true})).toHaveAttribute('href','https://tidesandcurrents.noaa.gov/');
+  await expect(page.locator(compact?'#about-data-credits':'#site-footer').getByRole('link',{name:'NOAA',exact:true})).toHaveAttribute('href','https://www.noaa.gov/');
+  await expect(page.locator(compact?'#about-data-credits':'#site-footer').getByRole('link',{name:'National Ocean Service',exact:true})).toHaveAttribute('href','https://oceanservice.noaa.gov/');
+  await expect(page.locator(compact?'#about-data-credits':'#site-footer').getByRole('link',{name:'Center for Operational Oceanographic Products and Services (CO-OPS)',exact:true})).toHaveAttribute('href','https://tidesandcurrents.noaa.gov/');
   await expect(footer).toBeInViewport();expect(await footer.evaluate(n=>n.closest('#station-panel'))).toBeNull();
-  const brandBox=await page.locator('.brand').boundingBox(),captionBox=await caption.boundingBox();expect(captionBox.y).toBeGreaterThanOrEqual(brandBox.y+brandBox.height);
+  if(compact)await page.locator('#site-notice form button').click();else {const brandBox=await page.locator('.brand').boundingBox(),captionBox=await caption.boundingBox();expect(captionBox.y).toBeGreaterThanOrEqual(brandBox.y+brandBox.height);}
   const bounds=await page.locator('#full_map').boundingBox(),tools=await page.locator('.explorer-toolbar').boundingBox(),size=page.viewportSize();expect(bounds.y).toBeCloseTo(tools.y+tools.height,0);expect(bounds.height).toBeGreaterThan(size.height*.5);
   await page.getByRole('button',{name:'Filters',exact:true}).click();await expect(page.getByLabel('Highlight product',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'List',exact:true}).click();await expect(page.locator('#station-filters')).toBeHidden();await expect(page.locator('#station-list')).toBeVisible();
@@ -68,7 +69,7 @@ test('station selection immediately shows the reading and water-level charts',as
   await expect(page.locator('#water-level-current')).toBeVisible();await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
   await expect(page.locator('#planning-products')).not.toHaveAttribute('open','');await expect(page.locator('#view-weather')).toBeHidden();
   await expect(page.locator('#station-heading')).toHaveText('San Francisco, CA');await expect(page.locator('#station-code')).toHaveText('NOAA 9414290');
-  await expect(page.locator('.station-attribution')).toHaveText('Free, noncommercial demonstration · Not for navigation. Data provided by NOAA’s National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS).');
+  if(page.viewportSize().width>=900){await expect(page.locator('.station-attribution')).toHaveText('Free, noncommercial demonstration · Not for navigation. Data provided by NOAA’s National Ocean Service, Center for Operational Oceanographic Products and Services (CO-OPS).');}else{await expect(page.locator('#about-data-credits #noaa-attribution')).toContainText('Data provided by NOAA');}
   const map=await page.locator('#full_map').boundingBox(),panel=await page.locator('#station-panel').boundingBox();
   if(page.viewportSize().width>=900)expect(panel.x).toBeGreaterThan(map.x+map.width-2);else expect(panel.y).toBeGreaterThan(map.y+map.height-2);
   await page.getByRole('tab',{name:'Tides',exact:true}).click();await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
@@ -185,4 +186,32 @@ test('water-level defaults respect an explicit Now view after reload',async({pag
  await page.locator('#station-results button[data-station-id="9414290"]').click();
  await expect(page.getByRole('tab',{name:'Tides',exact:true})).toHaveAttribute('aria-selected','true');
  await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+});
+
+test('compact phone chrome leaves room for the map and keeps every source credit accessible',async({page},info)=>{
+  await page.addInitScript(()=>sessionStorage.setItem('chs-notice-2023-08-14','seen'));
+  for(const [width,height,locale] of [[320,568,'de'],[320,720,'fr'],[390,844,'en'],[768,1024,'es'],[844,390,'en']]){
+    await page.setViewportSize({width,height});await page.goto(`/?network=all&locale=${locale}`);
+    await expect(page.locator('#ticon-attribution')).not.toHaveAttribute('hidden','');
+    const boxes=await page.evaluate(()=>Object.fromEntries(['header','site-footer','full_map'].map(id=>[id,document.getElementById(id).getBoundingClientRect().height])));
+    expect(boxes.header).toBeLessThanOrEqual(56);expect(boxes['site-footer']).toBeLessThanOrEqual(64);
+    expect(boxes.full_map).toBeGreaterThanOrEqual(height*.58);
+    if(height>=568)expect(boxes.full_map).toBeGreaterThanOrEqual(height*.70);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await expect(page.locator('#language-select')).toBeInViewport();await expect(page.locator('#station-search')).toBeInViewport();
+    const trigger=page.locator('#open-site-notice');await expect(trigger).toBeInViewport();
+    expect(Number((await trigger.boundingBox()).height.toFixed(3))).toBeGreaterThanOrEqual(44);
+    if(width===390)await page.screenshot({path:info.outputPath('compact-phone-home.png')});
+    await trigger.click();await expect(page.locator('.header-caption')).toBeVisible();await expect(page.locator('.header-credit')).toBeVisible();
+    for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'])await expect(page.locator('#about-data-credits #'+id)).toBeVisible();
+    await expect(page.locator('#about-data-credits a[href="https://www.noaa.gov/"]')).toHaveCount(1);
+    expect(await page.locator('#site-notice').evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
+  }
+  await page.setViewportSize({width:390,height:844});await page.goto('/?network=all');await page.locator('#open-site-notice').click();
+  await page.locator('#about-data-credits a[href="https://www.noaa.gov/"]').focus();
+  await page.setViewportSize({width:1280,height:800});await expect(page.locator('#site-notice form button')).toBeFocused();
+  await page.keyboard.press('Escape');await expect(page.locator('#header .header-caption')).toBeVisible();
+  await expect(page.locator('#site-footer #noaa-attribution')).toBeVisible();await expect(page.locator('#site-footer #ticon-attribution')).toBeVisible();
+  for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'])await expect(page.locator('#'+id)).toHaveCount(1);
 });
