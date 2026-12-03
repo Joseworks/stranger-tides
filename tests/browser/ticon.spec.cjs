@@ -44,6 +44,8 @@ test('TICON history CSV retains calculated identity, mean reference and source l
  await page.goto(`/?network=ticon&station=${station}&tab=history&begin_date=2026-12-01&end_date=2026-12-01&resolution=hourly&units=metric`);
  await expect(page.locator('#history-status')).toContainText('Historical data loaded.');
  await expect(page.locator('#history-chart .highcharts-container')).toBeVisible();
+ await expect(page.locator('#history-chart .highcharts-legend-item')).toHaveCount(1);
+ await expect(page.locator('#history-chart .highcharts-legend-item')).toContainText('Calculated tide prediction');
  await expect(page.locator('#history-help')).toContainText('not historical observations');
  await expect(page.locator('#history-resolution option[value=monthly]')).toBeDisabled();
  const download=page.waitForEvent('download');await page.locator('#history-export').click();

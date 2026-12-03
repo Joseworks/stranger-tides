@@ -8,10 +8,11 @@
   const unit = () => result.units === 'metric' ? 'm' : 'ft';
   const monthly = () => result.window.calendar_months;
   const stamp = point => monthly() ? point.period : state.date(point.time);
+  const predictionName = () => state?.selected.provider === 'ticon' ? tr('Calculated tide prediction') : tr('Tide prediction');
   const observedName = () => state?.selected.provider === 'ticon' ? tr('Calculated tide prediction') : state?.selected.provider === 'chs' && result.window.resolution === 'hourly' ? tr('Hourly water level (CHS)') : monthly() ? tr('Monthly mean water level (MSL)') : result.window.resolution === 'hourly' ? tr('Verified hourly water level') : tr('Observed water level');
   const datasets = () => [
     {name: observedName(), product: result.window.product, values: result.observations},
-    {name: tr('Tide prediction'), product: 'predictions', values: result.predictions},
+    {name: predictionName(), product: 'predictions', values: result.predictions},
     {name: tr('Observed minus predicted'), product: 'observed_minus_predicted', values: result.differences}
   ];
   function destroy() {charts.forEach(c => c.destroy()); charts.clear();}
@@ -60,7 +61,9 @@
     byId('history-caption').textContent = tr`${label} · ${result.window.begin_date} to ${result.window.end_date} · ${result.window.resolution.replaceAll('_',' ')} · ${result.datum} · ${unit()} · ${monthly() ? tr('Calendar months (no time zone conversion)') : tr`Dates bounded in UTC; timestamps shown in ${state.zone()}`}. Historical data do not auto-refresh.`;
     byId('history-table-caption').textContent = byId('history-caption').textContent;
     const subordinate = state.selected.prediction_type === 'S';
-    draw('history-chart', observedName(), [
+    draw('history-chart', observedName(), state.selected.provider === 'ticon' ? [
+      {name: predictionName(), data: points(result.predictions)}
+    ] : [
       {name: observedName(), data: points(result.observations)},
       {name: subordinate ? tr('Predicted high/low events') : tr('Tide prediction'), type: subordinate ? 'scatter' : 'line',
         data: subordinate ? result.predictions.map(p => [p.timestamp, p.value]) : points(result.predictions)}

@@ -41,7 +41,10 @@ summary preserves the original checks; both desktop/mobile reruns pass (252 chec
 Evidence: `../ticon-full-browser.log`, `../ticon-great-lakes-rerun.log`.
 The initial remote workflow failed before creating jobs because an unquoted command contained
 YAML's colon-space delimiter. The command is now quoted and all workflow run fields parse as strings.
-Linux CI must complete on the corrected head before staging or merge readiness is claimed.
+Corrected head `62053c62` passed all Linux jobs, including 504 browser checks in 8.6 minutes
+(Actions run `47033783897`). A subsequent real-browser inspection found an empty extra legend
+series in TICON historical charts. The TICON-only series/label correction has 18 passing local
+TICON browser checks and independent review; latest-head CI must finish before readiness is claimed.
 
 RuboCop: 102 files, no offenses. Brakeman: zero errors/warnings. PyPI published vulnerability metadata
 for all 18 exact pinned Python versions contains no reported advisories as checked on this date;
