@@ -49,7 +49,7 @@ a { color: #076f77; }
 .map-messages p { background: white; margin: 0 0 6px; padding: 10px; border-radius: 6px; }
 .map-legend { position: absolute; left: 12px; bottom: 28px; z-index: 3; max-width: min(350px, calc(100% - 84px)); border-radius: 8px; background: #fffffff0; padding: 6px 10px; font-size: .75rem; box-shadow: 0 1px 4px #172d3b25; }
 .map-legend summary { list-style: none; min-height: 44px; display: flex; gap: 5px; align-items: center; cursor: pointer; }
-.map-legend[open] { max-height: calc(100% - 72px); overflow: auto; }
+.map-legend[open] { max-height: calc(100% - 72px); overflow: auto; background: white; }
 .map-legend p { margin: 8px 0; }
 .data-source-guide dt { font-weight: 700; margin-top: 10px; }
 .data-source-guide dd { margin: 3px 0 0; line-height: 1.45; }
