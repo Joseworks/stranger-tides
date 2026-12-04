@@ -214,6 +214,11 @@
       locationControl.append(locate);
       byId('full_map').append(status);
       google.maps.OverlayView.preventMapHitsAndGesturesFrom?.(status);
+      document.addEventListener('fullscreenchange', () => {
+        const host = byId('full_map'), fullscreen = document.fullscreenElement;
+        if (fullscreen && host.contains(fullscreen)) fullscreen.append(status);
+        else host.append(status);
+      });
       map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(locationControl);
       infoWindow = new google.maps.InfoWindow({disableAutoPan: true});
       spread = window.StationSpread.create({map, host: byId('full_map'), label: stationLabel, extras: highlighted,
