@@ -24,6 +24,8 @@ retain all source identities, data capabilities, licence notices and accessibili
    location/zoom stack clear. Expanded phone maps retain at least 180px height;
    location feedback must not resize that stack. Success feedback is brief, with
    the full status retained in the station list; errors remain visible for retry.
+   Success expiry starts when location completes, even before Maps loads; focus
+   pauses dismissal and blur resumes it. New messages cancel old dismissal state.
 5. **Verify the rendered result.** Check desktop, narrow phones, expanded station
    panels and long translations. Check keyboard/touch targets, contrast, source
    links, notice/focus behaviour and horizontal overflow. Inspect actual browser

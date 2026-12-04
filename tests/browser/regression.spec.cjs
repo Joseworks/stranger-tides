@@ -1156,3 +1156,35 @@ test('historical browsing and CSV remain available when current NOAA conditions 
   await reveal(page, page.getByLabel('Units',{exact:true})); await page.getByLabel('Units',{exact:true}).selectOption('metric');
   await expect(page.locator('#history-caption')).toContainText('MLLW · m ·');
 });
+
+test('location success before Maps is ready does not resurrect an expired map notice', async ({page}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = success => success({coords:{latitude:37.8,longitude:-122.4}});
+    let callback;
+    Object.defineProperty(window,'initMap',{configurable:true,set(value){callback=value;},get(){return ()=>{window.startDeferredMap=callback;};}});
+  });
+  await page.goto('/');
+  await expect(page.locator('#result-count')).toHaveText('2 matching locations');
+  const locate=page.locator('#locate');await reveal(page,locate);await locate.click();
+  await expect(page.locator('#location-status')).toContainText('sorted by distance');
+  await page.clock.fastForward(6000);
+  await page.evaluate(()=>window.startDeferredMap());
+  await expect(page.getByRole('region',{name:'Map',exact:true})).toBeVisible();
+  await expect(page.locator('#map-location-status')).toBeHidden();
+  await expect(page.locator('#location-status')).toContainText('sorted by distance');
+});
+
+test('location notice expiry resumes after focus leaves and never hides a replacement error', async ({page}) => {
+  await page.clock.install();
+  await page.addInitScript(()=>{navigator.geolocation.getCurrentPosition=success=>success({coords:{latitude:37.8,longitude:-122.4}});});
+  await page.goto('/');
+  await page.locator('#map-locate').click();
+  const notice=page.locator('#map-location-status');await expect(notice).toContainText('sorted by distance');await notice.focus();
+  await page.clock.fastForward(6000);await expect(notice).toBeVisible();
+  await page.locator('#station-search').focus();await expect(notice).toBeHidden();
+  await page.locator('#map-locate').click();await notice.focus();await page.clock.fastForward(6000);
+  await page.evaluate(()=>{navigator.geolocation.getCurrentPosition=(_success,error)=>error({code:1});});
+  await page.locator('#map-locate').click();await expect(notice).toContainText('was declined');
+  await page.clock.fastForward(6000);await expect(notice).toBeVisible();await expect(notice).toContainText('was declined');
+});

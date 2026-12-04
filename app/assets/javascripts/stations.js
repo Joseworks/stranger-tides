@@ -6,7 +6,7 @@
   let selected, report, pending, generation = 0, chart, savedFocus, catalogGeneration = 0;
   const weatherCharts = new Map();
   let locationPosition, locationIntent = 0;
-  let locationNoticeTimer;
+  let locationNoticeTimer, locationNoticeExpiresAt = null;
   let lastLayer = 'waterlevels';
   let measurementLimit = 1000, lastFetchAttempt = 0, explicitLayer = false;
   let markerFrame = 0, markerReset = false;
@@ -188,7 +188,8 @@
   window.initMap = () => {
     try {
       map = new google.maps.Map(byId('full_map'), { center: { lat: 38.88, lng: -98.35 }, zoom: 3,
-        zoomControl: true, cameraControl: false, streetViewControl: false,
+        zoomControl: true, fullscreenControl: true, mapTypeControl: true,
+        cameraControl: false, streetViewControl: false,
         controlSize: 44, fullscreenControlOptions: {position: google.maps.ControlPosition.TOP_LEFT},
         ...(byId('full_map').dataset.mapId ? { mapId: byId('full_map').dataset.mapId } : {}) });
       const locationControl = element('div', '', 'map-location-control');
@@ -209,10 +210,13 @@
       locate.addEventListener('click', locateStations);
       const status = element('p', byId('location-status').textContent, 'map-location-status');
       status.id = 'map-location-status'; status.setAttribute('role', 'status'); status.hidden = !status.textContent;
+      if (locationNoticeExpiresAt !== null && Date.now() >= locationNoticeExpiresAt) status.hidden = true;
       status.tabIndex = 0;
       status.addEventListener('keydown', event => event.stopPropagation());
+      status.addEventListener('blur', () => queueMicrotask(refreshLocationNotice));
       locationControl.append(locate);
       byId('full_map').append(status);
+      refreshLocationNotice();
       google.maps.OverlayView.preventMapHitsAndGesturesFrom?.(status);
       document.addEventListener('fullscreenchange', () => {
         const host = byId('full_map'), fullscreen = document.fullscreenElement;
@@ -516,11 +520,20 @@
   function updateHistory() {
     if (selected) window.StationHistory.update({selected, units: byId('height-units').value, zone, date});
   }
+  function refreshLocationNotice() {
+    clearTimeout(locationNoticeTimer);
+    const status = byId('map-location-status');
+    if (!status || locationNoticeExpiresAt === null) return;
+    const remaining = locationNoticeExpiresAt - Date.now();
+    if (remaining > 0) locationNoticeTimer = setTimeout(refreshLocationNotice, remaining);
+    else if (document.activeElement !== status) status.hidden = true;
+  }
   function locateStations() {
     const button = byId('locate');
     if (button.disabled) return;
     const update = (message, pending = false) => {
       clearTimeout(locationNoticeTimer);
+      locationNoticeExpiresAt = null;
       button.disabled = pending;
       if (byId('map-locate')) byId('map-locate').disabled = pending;
       text('location-status', message);
@@ -533,9 +546,10 @@
     }
     const finish = (message, success = false) => {
       update(message);
-      if (success && byId('map-location-status')) locationNoticeTimer = setTimeout(() => {
-        if (document.activeElement !== byId('map-location-status')) byId('map-location-status').hidden = true;
-      }, 5000);
+      if (success) {
+        locationNoticeExpiresAt = Date.now() + 5000;
+        refreshLocationNotice();
+      }
     };
     const intent = ++locationIntent;
     update(tr`Requesting location for ${window.location.host}…`, true);
