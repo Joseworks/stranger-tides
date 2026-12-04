@@ -194,7 +194,8 @@ test('footer matches the header and keeps desktop source credits concise and acc
   for(const [width,locale]of [[900,'de'],[1280,'en'],[1440,'fr']]){
     await page.setViewportSize({width,height:800});await page.goto(`/?network=all&locale=${locale}`);
     await expect(page.locator('#footer-sources')).toBeVisible();
-    await expect(page.locator('#footer-sources a')).toHaveCount(4);
+    await expect(page.locator('#footer-sources a')).toHaveCount(5);
+    await expect(page.locator('#footer-sources a[href="https://refmar.shom.fr/"]')).toBeVisible();
     const colors=await page.evaluate(()=>({header:getComputedStyle(document.querySelector('#header')).backgroundColor,footer:getComputedStyle(document.querySelector('#site-footer')).backgroundColor,text:getComputedStyle(document.querySelector('#site-footer')).color}));
     expect(colors.footer).toBe(colors.header);
     const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
@@ -205,7 +206,7 @@ test('footer matches the header and keeps desktop source credits concise and acc
     await expect(page.locator('#footer-sources a[href="https://tidesandcurrents.noaa.gov/"]')).toBeVisible();
     if(locale==='en')await page.locator('#site-footer').screenshot({path:info.outputPath('compact-desktop-footer.png')});
     await page.locator('#open-site-notice').click();
-    for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'])await expect(page.locator('#about-data-credits #'+id)).toBeVisible();
+    for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution','ronim-attribution'])await expect(page.locator('#about-data-credits #'+id)).toBeVisible();
     expect(await page.locator('#site-notice').evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
     await page.keyboard.press('Escape');await expect(page.locator('#open-site-notice')).toBeFocused();
     await page.locator('#footer-chs-notice').click();await expect(page.locator('#chs-notice')).toBeVisible();
@@ -240,7 +241,7 @@ test('compact phone chrome leaves room for the map and keeps every source credit
     expect(Number((await trigger.boundingBox()).height.toFixed(3))).toBeGreaterThanOrEqual(44);
     if(width===390)await page.screenshot({path:info.outputPath('compact-phone-home.png')});
     await trigger.click();await expect(page.locator('.header-caption')).toBeVisible();await expect(page.locator('.header-credit')).toBeVisible();
-    for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'])await expect(page.locator('#about-data-credits #'+id)).toBeVisible();
+    for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution','ronim-attribution'])await expect(page.locator('#about-data-credits #'+id)).toBeVisible();
     await expect(page.locator('#about-data-credits a[href="https://www.noaa.gov/"]')).toHaveCount(1);
     expect(await page.locator('#site-notice').evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);
     await page.keyboard.press('Escape');await expect(trigger).toBeFocused();
@@ -250,7 +251,7 @@ test('compact phone chrome leaves room for the map and keeps every source credit
   await page.setViewportSize({width:1280,height:800});await expect(page.locator('#about-data-credits a[href="https://www.noaa.gov/"]')).toBeFocused();
   await page.keyboard.press('Escape');await expect(page.locator('#header .header-caption')).toBeVisible();
   await expect(page.locator('#footer-sources a[href="https://www.noaa.gov/"]')).toBeVisible();await expect(page.locator('#footer-sources a[href="https://doi.org/10.17882/109129"]')).toBeVisible();
-  for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'])await expect(page.locator('#'+id)).toHaveCount(1);
+  for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution','ronim-attribution'])await expect(page.locator('#'+id)).toHaveCount(1);
 });
 
 test('expanded short-phone station details fill the space above the footer', async ({page}) => {

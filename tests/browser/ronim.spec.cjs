@@ -38,6 +38,9 @@ test('RONIM fixed dates use real source resolutions and CSV carries datum, prove
  await expect(page.locator('#history-resolution option[value=monthly]')).toBeDisabled();
  await expect(page.locator('#history-resolution option[value=ten_minute]')).toBeEnabled();
  await expect(page.locator('#history-chart')).toContainText('Hourly water level (SHOM)');
+ await expect(page.locator('#history-chart .highcharts-legend-item')).toHaveCount(1);
+ await expect(page.locator('#history-chart .highcharts-legend-item')).toHaveText('Hourly water level (SHOM)');
+ await expect(page.locator('#history-chart')).not.toContainText('Tide prediction');
  const download=page.waitForEvent('download');await page.locator('#history-export').click();
  const csv=await fs.readFile(await(await download).path(),'utf8');
  expect(csv).toContain('"licence_url","attribution_notice"');expect(csv).toContain('ZH (SHOM)');

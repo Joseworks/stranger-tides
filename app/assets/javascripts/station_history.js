@@ -63,6 +63,8 @@
     const subordinate = state.selected.prediction_type === 'S';
     draw('history-chart', observedName(), state.selected.provider === 'ticon' ? [
       {name: predictionName(), data: points(result.predictions)}
+    ] : state.selected.provider === 'ronim' ? [
+      {name: observedName(), data: points(result.observations)}
     ] : [
       {name: observedName(), data: points(result.observations)},
       {name: subordinate ? tr('Predicted high/low events') : tr('Tide prediction'), type: subordinate ? 'scatter' : 'line',
