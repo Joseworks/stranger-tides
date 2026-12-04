@@ -216,8 +216,10 @@
       google.maps.OverlayView.preventMapHitsAndGesturesFrom?.(status);
       document.addEventListener('fullscreenchange', () => {
         const host = byId('full_map'), fullscreen = document.fullscreenElement;
+        const focused = document.activeElement === status;
         if (fullscreen && host.contains(fullscreen)) fullscreen.append(status);
         else host.append(status);
+        if (focused) status.focus({preventScroll: true});
       });
       map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(locationControl);
       infoWindow = new google.maps.InfoWindow({disableAutoPan: true});

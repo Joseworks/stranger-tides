@@ -37,6 +37,7 @@ module.exports=async function verifyNativeMapControls(browser,url,info){
    if(touch)await page.locator('#expand-station').click();
    await activate(page.locator('#map-locate'));await expect(page.locator('#map-location-status')).toBeVisible();await expect(page.locator('#map-location-status')).toContainText('was declined');await checkLayout();
    await page.screenshot({path:out+'/map-zoom-'+name+'-denied.jpg',type:'jpeg'});
+   await fullscreen.click();await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement?.contains(document.querySelector('#map-location-status'))))).toBe(true);await page.locator('#map-location-status').focus();await page.evaluate(()=>document.exitFullscreen());await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement))).toBe(false);await expect(page.locator('#map-location-status')).toBeFocused();
    await activate(page.locator('#map-locate'));if(touch)await page.locator('#expand-station').click();
    expect(await page.evaluate(()=>performance.timeOrigin)).toBe(start.origin);expect(await page.evaluate(()=>window.chart_graph_partial===window.acceptanceChart)).toBe(true);expect(await page.evaluate(()=>scrollY)).toBe(start.scroll);expect(errors).toEqual([]);
    await page.screenshot({path:out+'/map-zoom-'+name+'.jpg',type:'jpeg'});results.push({name,status:'passed',collapsed,expanded,errors});
