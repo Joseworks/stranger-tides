@@ -157,6 +157,10 @@ test('old withheld source links explain the review in every language and remain 
   await expect(notice).toBeVisible();await expect(notice).toContainText(message);await expect(notice).toContainText('Norderneyriffgat');
   await expect(page.locator('#station-panel')).toBeHidden();
   expect(await page.locator('#catalog-alert').evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);
+  const map=await page.locator('.map-section').boundingBox(),banner=await page.locator('.map-messages').boundingBox();
+  expect(banner.y).toBeGreaterThanOrEqual(map.y+64);expect(banner.x).toBeGreaterThanOrEqual(map.x+64);
+  expect(banner.x+banner.width).toBeLessThanOrEqual(map.x+map.width-64);
+  expect(banner.y+banner.height).toBeLessThanOrEqual(map.y+map.height-8);
   if(locale==='en'||locale==='de')await page.screenshot({path:test.info().outputPath('withheld-link-'+locale+'.jpg'),type:'jpeg'});
   await expect(page.locator('#full_map [aria-label*="ticon-df5de30f3cfc255c"]')).toHaveCount(0);
   const origin=await page.evaluate(()=>performance.timeOrigin);
@@ -165,6 +169,17 @@ test('old withheld source links explain the review in every language and remain 
   await expect(notice).toHaveCount(0);await expect(page.locator('#catalog-alert')).toBeHidden();
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
  }
+});
+
+test('long withheld-link explanations remain keyboard scrollable on short screens',async({page})=>{
+ await page.setViewportSize({width:568,height:320});
+ await page.goto('/?network=ticon&station=ticon-df5de30f3cfc255c&locale=de');
+ const notice=page.locator('#catalog-alert');
+ await expect(notice).toContainText('vorübergehend ausgesetzt');
+ await notice.focus();await expect(notice).toBeFocused();
+ await page.keyboard.press('End');
+ await expect.poll(()=>notice.evaluate(n=>n.scrollTop+n.clientHeight>=n.scrollHeight-1)).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(568);
 });
 
 test('clearing a withheld-link notice preserves independent network warnings',async({page})=>{

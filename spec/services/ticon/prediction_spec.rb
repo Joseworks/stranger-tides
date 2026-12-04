@@ -26,9 +26,13 @@ RSpec.describe Ticon::Prediction do
   end
 
   it 'rejects every withheld identity even when a previous prediction is cached' do
+    cache = ActiveSupport::Cache::MemoryStore.new
+    allow(Rails).to receive(:cache).and_return(cache)
     fixture = JSON.parse(Rails.root.join('spec/fixtures/files/ticon_timing_validation.json').read)
     fixture.fetch('stations').each do |id, original|
-      Rails.cache.write(['ticon-prediction-v1', id, first.to_i, first.to_i, 900], [1])
+      key = ['ticon-prediction-v1', id, first.to_i, first.to_i, 900]
+      cache.write(key, [1])
+      expect(cache.read(key)).to eq([1])
       expect { described_class.new(original).read(first, first) }
         .to raise_error(Noaa::NoData, Ticon::Catalog::WITHHELD_MESSAGE)
     end

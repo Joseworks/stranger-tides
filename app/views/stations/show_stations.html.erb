@@ -48,7 +48,7 @@
     <button id="more-stations" type="button" hidden><%= ui("Show more stations") %></button>
   </section>
   <section class="map-section" aria-label="<%= ui("Station map") %>">
-    <div class="map-messages"><p id="map-status" class="muted" role="status"><%= ui("Loading map. You can also use the station list.") %></p><p id="catalog-alert" role="status" hidden></p></div>
+    <div class="map-messages"><p id="map-status" class="muted" role="status"><%= ui("Loading map. You can also use the station list.") %></p><p id="catalog-alert" role="status" tabindex="0" hidden></p></div>
     <div id="full_map" data-marker-icon="<%= asset_path('orange_marker.svg') %>"
          data-extra-marker-icon="<%= asset_path('purple_marker.svg') %>"
          data-ticon-enabled="<%= Ticon::Catalog.enabled? %>"
