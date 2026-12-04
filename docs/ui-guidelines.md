@@ -37,5 +37,5 @@ LIVE_REQUIRE_MAP_CONTROLS=1 LIVE_CONTROLS_TARGET=staging PLAYWRIGHT_CHANNEL=chro
 ```
 
 This checks actual zoom changes, keyboard/touch activation, fullscreen, centering,
-chart/scroll preservation and control bounds/overlap at1280×800,390×844 and320×568,
+chart/scroll preservation and control bounds/overlap at1280×800,390×844,320×568 and844×390,
 including expanded station panels. Public live checks remain outside fixture CI.

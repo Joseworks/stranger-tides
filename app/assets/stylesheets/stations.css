@@ -139,7 +139,8 @@ th, td { padding: 7px; border-bottom: 1px solid var(--border); }
   .explorer-toolbar > button { font-size: .8rem; padding: 6px 9px; }
   .search-field { min-width: 0; } #station-search { font-size: .9rem; padding: 8px; }
   .has-station { grid-template: 60px minmax(0, 1fr) minmax(0, 46%) / minmax(0,1fr) !important; }
-  .has-station.panel-expanded { grid-template-rows: 60px minmax(180px, .28fr) minmax(0, .72fr) !important; }
+  /* Keep the 28:72 ratio while filling the panel when the map minimum binds. */
+  .has-station.panel-expanded { grid-template-rows: 60px minmax(180px, 7fr) minmax(0, 18fr) !important; }
   #station-panel { grid-row: 3; grid-column: 1; border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); }
   #expand-station { display: block; } .panel-heading { padding: 10px 14px 5px; } h1 { font-size: 1.1rem; }
   .station-body { padding: 0 14px 12px; } .station-tabs button { padding: 7px 3px; }

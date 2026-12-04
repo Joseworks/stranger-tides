@@ -252,3 +252,15 @@ test('compact phone chrome leaves room for the map and keeps every source credit
   await expect(page.locator('#footer-sources a[href="https://www.noaa.gov/"]')).toBeVisible();await expect(page.locator('#footer-sources a[href="https://doi.org/10.17882/109129"]')).toBeVisible();
   for(const id of ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'])await expect(page.locator('#'+id)).toHaveCount(1);
 });
+
+test('expanded short-phone station details fill the space above the footer', async ({page}) => {
+  await page.setViewportSize({width:320,height:568});
+  await page.goto('/?station=9099064');
+  await expect(page.locator('#station-heading')).toHaveText('Duluth, MN');
+  await page.locator('#expand-station').click();
+  const map=await page.locator('#full_map').boundingBox();
+  const panel=await page.locator('#station-panel').boundingBox();
+  const footer=await page.locator('#site-footer').boundingBox();
+  expect(map.height).toBeGreaterThanOrEqual(180);
+  expect(Math.abs(footer.y-panel.y-panel.height)).toBeLessThanOrEqual(1);
+});

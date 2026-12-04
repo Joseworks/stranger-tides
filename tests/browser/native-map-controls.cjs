@@ -4,7 +4,7 @@ module.exports=async function verifyNativeMapControls(browser,url,info){
  const out=info.outputPath('native-controls');await fs.mkdir(out,{recursive:true});const results=[];
  const target=new URL(url);target.search='network=ticon&station=ticon-c97784dbcf1c17ff&locale=en';
  try{
- for(const [name,width,height,touch] of [['desktop',1280,800,false],['phone',390,844,true],['small-phone',320,568,true]]){
+ for(const [name,width,height,touch] of [['desktop',1280,800,false],['phone',390,844,true],['small-phone',320,568,true],['landscape-phone',844,390,true]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,geolocation:{latitude:50.103,longitude:-5.542},permissions:['geolocation']});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
@@ -29,16 +29,16 @@ module.exports=async function verifyNativeMapControls(browser,url,info){
     for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){const a=controls[i],b=controls[j];expect(Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y))).toBeLessThanOrEqual(1);}
     return {map,controls};
    };
-   const collapsed=await checkLayout();let expanded;
-   if(touch){await page.locator('#expand-station').click();await expect(plus).toBeVisible();await expect(minus).toBeVisible();expanded=await checkLayout();const z=(await viewport()).zoom;await plus.tap();await expect.poll(async()=>(await viewport()).zoom).toBe(z+1);await minus.tap();await page.screenshot({path:out+'/map-zoom-'+name+'-expanded.jpg',type:'jpeg'});await page.locator('#expand-station').click();}
+   const collapsed=await checkLayout();let expanded;const expandable=touch&&await page.locator('#expand-station').isVisible();
+   if(expandable){await page.locator('#expand-station').click();await expect(plus).toBeVisible();await expect(minus).toBeVisible();expanded=await checkLayout();const z=(await viewport()).zoom;await plus.tap();await expect.poll(async()=>(await viewport()).zoom).toBe(z+1);await minus.tap();await page.screenshot({path:out+'/map-zoom-'+name+'-expanded.jpg',type:'jpeg'});await page.locator('#expand-station').click();}
    await activate(page.locator('#map-locate'));await expect.poll(async()=>Math.round((await viewport()).lat*1000)).toBe(50103);await checkLayout();
    const fullscreen=page.getByRole('button',{name:/Toggle fullscreen view/});await fullscreen.click();await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement))).toBe(true);await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement?.contains(document.querySelector('#map-location-status'))))).toBe(true);await expect(plus).toBeVisible();await expect(page.locator('#map-locate')).toBeVisible();await fullscreen.click();await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement))).toBe(false);
    await page.evaluate(()=>{const original=navigator.geolocation.getCurrentPosition;navigator.geolocation.getCurrentPosition=function(_success,error){navigator.geolocation.getCurrentPosition=original;error({code:1});};});
-   if(touch)await page.locator('#expand-station').click();
+   if(expandable)await page.locator('#expand-station').click();
    await activate(page.locator('#map-locate'));await expect(page.locator('#map-location-status')).toBeVisible();await expect(page.locator('#map-location-status')).toContainText('was declined');await checkLayout();
    await page.screenshot({path:out+'/map-zoom-'+name+'-denied.jpg',type:'jpeg'});
    await fullscreen.click();await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement?.contains(document.querySelector('#map-location-status'))))).toBe(true);await page.locator('#map-location-status').focus();await page.evaluate(()=>document.exitFullscreen());await expect.poll(()=>page.evaluate(()=>Boolean(document.fullscreenElement))).toBe(false);await expect(page.locator('#map-location-status')).toBeFocused();
-   await activate(page.locator('#map-locate'));if(touch)await page.locator('#expand-station').click();
+   await activate(page.locator('#map-locate'));if(expandable)await page.locator('#expand-station').click();
    expect(await page.evaluate(()=>performance.timeOrigin)).toBe(start.origin);expect(await page.evaluate(()=>window.chart_graph_partial===window.acceptanceChart)).toBe(true);expect(await page.evaluate(()=>scrollY)).toBe(start.scroll);expect(errors).toEqual([]);
    await page.screenshot({path:out+'/map-zoom-'+name+'.jpg',type:'jpeg'});results.push({name,status:'passed',collapsed,expanded,errors});
   }catch(error){await page.screenshot({path:out+'/map-zoom-'+name+'-failure.jpg',type:'jpeg'}).catch(()=>{});results.push({name,status:'failed',error:error.message,errors});throw error;}
