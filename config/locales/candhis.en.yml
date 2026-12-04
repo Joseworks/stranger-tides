@@ -1,0 +1,24 @@
+{
+  "en": {
+    "messages": {
+      "Waves": "Waves",
+      "Nearby CANDHIS buoy": "Nearby CANDHIS buoy",
+      "Offshore wave observations from a separate instrument.": "Offshore wave observations from a separate instrument.",
+      "Open Licence 2.0": "Open Licence 2.0",
+      "View observations at CANDHIS": "View observations at CANDHIS",
+      "Loading CANDHIS observations…": "Loading CANDHIS observations…",
+      "Live wave charts are awaiting CANDHIS access.": "Live wave charts are awaiting CANDHIS access.",
+      "No wave observations are available for the past 48 hours.": "No wave observations are available for the past 48 hours.",
+      "Latest buoy observation: {0} · Preliminary{1}": "Latest buoy observation: {0} · Preliminary{1}",
+      "Wave refresh failed. Check the timestamp on the previous observations.": "Wave refresh failed. Check the timestamp on the previous observations.",
+      "Retry buoy data": "Retry buoy data",
+      "Maximum wave height": "Maximum wave height",
+      "Significant wave period": "Significant wave period",
+      "Direction at spectral peak": "Direction at spectral peak",
+      "CANDHIS {0} · Past {1} hours": "CANDHIS {0} · Past {1} hours",
+      "Wave heights": "Wave heights",
+      "CANDHIS wave observations are temporarily unavailable.": "CANDHIS wave observations are temporarily unavailable.",
+      "CANDHIS has reached its request limit. Please try again later.": "CANDHIS has reached its request limit. Please try again later."
+    }
+  }
+}

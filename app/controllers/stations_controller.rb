@@ -39,6 +39,8 @@ class StationsController < ApplicationController
   end
 
   def nearby
+    return candhis_nearby if french_station? && Candhis::NearbyBuoy.available_for?(params[:id])
+
     station = noaa_station
     render json: Noaa::NearbyBuoys.new(station, units: params.fetch(:units, 'english'),
                                                 hours: params.fetch(:hours, 48)).call
@@ -59,6 +61,11 @@ class StationsController < ApplicationController
   end
 
   private
+
+  def candhis_nearby
+    find_station
+    render json: Candhis::NearbyBuoy.new(units: params.fetch(:units, 'english')).call
+  end
 
   def uk_station? = params[:id].to_s.start_with?('ea-')
   def canadian_station? = params[:id].to_s.start_with?('chs-')

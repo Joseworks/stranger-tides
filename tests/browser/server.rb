@@ -14,6 +14,18 @@ ENV['STRANGER_TIDES_EMBED_MAPS_API_KEY'] = 'offline-browser-fixture'
 ENV['STRANGER_TIDES_CANADA_ENABLED'] = '1'
 ENV['STRANGER_TIDES_TICON_ENABLED'] = '1'
 ENV['STRANGER_TIDES_FRANCE_ENABLED'] = '1'
+ENV['STRANGER_TIDES_CANDHIS_ENABLED'] = '1'
+ENV['CANDHIS_API_KEY'] = '00000000-0000-0000-0000-000000000000' # Offline fixture only.
+candhis_url = Regexp.escape(Candhis::Client::ORIGIN + Candhis::Client::PATH)
+WebMock.stub_request(:get, /\A#{candhis_url}\?/)
+       .with { |request| request.uri.query_values['camp'] == '02911' }.to_return do
+  stamp = Time.at((Time.current.to_i / 1800) * 1800).utc
+  columns = ['Date', 'H1/3 (m)', 'Hmax (m)', 'TH1/3 (s)', 'Dir. au pic (°)', 'Temp. mer (°C)']
+  rows = [0.3048, 0.6096, 0.9144].map.with_index do |height, i|
+    [(stamp - ((2 - i) * 30.minutes)).strftime('%Y-%m-%d %H:%M'), height, height * 2, 8, 270, 12]
+  end
+  { body: { success: true, entete: columns, results: rows }.to_json }
+end
 # Published metadata and synthetic renderer values.
 # Scientific accuracy is tested separately with the real worker.
 Ticon::Catalog.class_eval do
