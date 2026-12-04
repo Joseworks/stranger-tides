@@ -1,0 +1,24 @@
+{
+  "de": {
+    "messages": {
+      "Waves": "Wellen",
+      "Nearby CANDHIS buoy": "CANDHIS-Boje in der Nähe",
+      "Offshore wave observations from a separate instrument.": "Wellenmessungen auf See mit einem separaten Messgerät.",
+      "Open Licence 2.0": "Offene Lizenz 2.0",
+      "View observations at CANDHIS": "Messungen bei CANDHIS ansehen",
+      "Loading CANDHIS observations…": "CANDHIS-Messungen werden geladen…",
+      "Live wave charts are awaiting CANDHIS access.": "Für die Live-Wellendiagramme fehlt noch der CANDHIS-Zugang.",
+      "No wave observations are available for the past 48 hours.": "Für die letzten 48 Stunden liegen keine Wellenmessungen vor.",
+      "Latest buoy observation: {0} · Preliminary{1}": "Letzte Bojenmessung: {0} · Vorläufig{1}",
+      "Wave refresh failed. Check the timestamp on the previous observations.": "Die Wellenmessungen konnten nicht aktualisiert werden. Prüfen Sie den Zeitstempel der letzten Messungen.",
+      "Retry buoy data": "Bojendaten erneut laden",
+      "Maximum wave height": "Maximale Wellenhöhe",
+      "Significant wave period": "Signifikante Wellenperiode",
+      "Direction at spectral peak": "Richtung am Spektralmaximum",
+      "CANDHIS {0} · Past {1} hours": "CANDHIS {0} · Letzte {1} Stunden",
+      "Wave heights": "Wellenhöhen",
+      "CANDHIS wave observations are temporarily unavailable.": "Die CANDHIS-Wellenmessungen sind vorübergehend nicht verfügbar.",
+      "CANDHIS has reached its request limit. Please try again later.": "Das Anfragelimit von CANDHIS ist erreicht. Versuchen Sie es später erneut."
+    }
+  }
+}

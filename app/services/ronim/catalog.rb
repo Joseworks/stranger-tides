@@ -73,13 +73,17 @@ module Ronim
       id = row['shom_id'].to_s
       zone = OVERSEAS_ZONES[id]
       zone ||= 'Europe/Paris' if lat.between?(40, 52) && lon.between?(-6, 10)
-      { 'station_id' => "ronim-#{id}", 'source_id' => id,
+      station_id = "ronim-#{id}"
+      station = {
+        'station_id' => station_id, 'source_id' => id,
         'station_name' => row['name'].tr('_', ' ').titleize.truncate(200),
         'latitude' => lat, 'longitude' => lon, 'state' => id == '22' ? 'MC' : 'FR',
-        'provider' => 'ronim',
-        'station_timezone' => zone, 'capabilities' => ['waterlevels'],
+        'provider' => 'ronim', 'station_timezone' => zone, 'capabilities' => ['waterlevels'],
         'additional_products' => [], 'source_status' => row['state'].to_s.truncate(30),
-        'source_url' => "https://refmar.shom.fr/donnees/#{id}" }
+        'source_url' => "https://refmar.shom.fr/donnees/#{id}"
+      }
+      station['nearby_candhis'] = true if Candhis::NearbyBuoy.available_for?(station_id)
+      station
     end
   end
 end
