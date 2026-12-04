@@ -251,6 +251,7 @@
     const withheldNotice = byId('withheld-station-notice');
     if (withheldNotice) {
       withheldNotice.remove();
+      byId('catalog-alert').parentElement.removeAttribute('tabindex');
       byId('catalog-alert').hidden = !byId('catalog-alert').textContent.trim();
     }
     locationPosition = null; locationIntent++;
@@ -616,6 +617,7 @@
       if (!response.ok) throw Error('Catalog unavailable');
       const payload = await response.json(); if (token !== catalogGeneration) return;
       stations = payload.stations; text('catalog-alert', ''); byId('catalog-alert').hidden = true;
+      byId('catalog-alert').parentElement.removeAttribute('tabindex');
       updateAttribution();
       text('catalog-status', network === 'ticon' ? tr('TICON-4 snapshot · Calculated tides, not an active gauge inventory') : payload.status.refreshed_at ? tr`Catalog refreshed ${date(payload.status.refreshed_at, 'UTC')} UTC${payload.status.stale ? tr(' · Refresh overdue') : ''}` : 'Saved station inventory · Automatic refresh not yet initialized');
       if (payload.products_warning) byId('catalog-status').append(element('span', ' · Additional product discovery unavailable; station search remains available.'));
@@ -632,6 +634,7 @@
         const notice = element('span', ` ${withheld.station_name}: ${tr('TICON-4 predictions for this source record are temporarily withheld while tide timing is reviewed.')}`);
         notice.id = 'withheld-station-notice';
         byId('catalog-alert').append(notice); byId('catalog-alert').hidden = false;
+        byId('catalog-alert').parentElement.tabIndex = 0;
       }
       if (network === 'canada' && !selected && map) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
       if (network === 'ticon' && !selected && map) {map.setCenter({lat:20,lng:0});map.setZoom(2);}

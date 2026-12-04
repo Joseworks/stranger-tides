@@ -173,12 +173,16 @@ test('old withheld source links explain the review in every language and remain 
 
 test('long withheld-link explanations remain keyboard scrollable on short screens',async({page})=>{
  await page.setViewportSize({width:568,height:320});
+ await page.route('https://maps.googleapis.com/**',r=>r.abort());
  await page.goto('/?network=ticon&station=ticon-df5de30f3cfc255c&locale=de');
- const notice=page.locator('#catalog-alert');
+ const notice=page.locator('#catalog-alert'),messages=page.locator('.map-messages');
  await expect(notice).toContainText('vorübergehend ausgesetzt');
- await notice.focus();await expect(notice).toBeFocused();
+ await expect(page.locator('#map-status')).toBeVisible();
+ await messages.focus();await expect(messages).toBeFocused();
  await page.keyboard.press('End');
- await expect.poll(()=>notice.evaluate(n=>n.scrollTop+n.clientHeight>=n.scrollHeight-1)).toBe(true);
+ await expect.poll(()=>messages.evaluate(n=>n.scrollTop+n.clientHeight>=n.scrollHeight-1)).toBe(true);
+ const map=await page.locator('.map-section').boundingBox(),box=await messages.boundingBox();
+ expect(box.y+box.height).toBeLessThanOrEqual(map.y+map.height-8);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(568);
 });
 
