@@ -27,6 +27,7 @@ module Ticon
       interval = @resolution == 'hourly' ? 3600 : 900
       first = @first.beginning_of_day.utc
       last = [@last.end_of_day.utc, Time.current.utc].min
+      last = Time.at((last.to_i / interval) * interval).utc
       { station: Catalog.new.public_station(@station), units: @units, datum: Catalog::DATUM,
         observations: [], predictions: @reader.read(first, last, interval:), differences: [],
         warnings: [], prediction_only: true, fetched_at: Time.current.utc.iso8601,

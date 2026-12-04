@@ -78,6 +78,21 @@ RSpec.describe 'TICON-4 calculated tides' do
     expect(WebMock).not_to have_requested(:get, /noaa/)
   end
 
+  %w[hourly fifteen_minute].each do |resolution|
+    it "reuses the same #{resolution} sampling boundary within the current interval" do
+      params = { begin_date: '2026-12-02', end_date: '2026-12-02', resolution: }
+      interval = resolution == 'hourly' ? 3600 : 900
+      expect(reader).to receive(:read).with(Time.utc(2026, 12, 2),
+                                            Time.utc(2026, 12, 2, 12), interval:).twice
+      travel_to Time.utc(2026, 12, 2, 12, 7, 5)
+      get "/stations/#{id}/history", params: params
+      travel_to Time.utc(2026, 12, 2, 12, 7, 45)
+      get "/stations/#{id}/history", params: params
+
+      expect(response.parsed_body['predictions'].last['time']).to eq('2026-12-02T12:00:00Z')
+    end
+  end
+
   it 'keeps the feature disabled until its flag is explicitly enabled' do
     allow(ENV).to receive(:[]).with('STRANGER_TIDES_TICON_ENABLED').and_return(nil)
     expect(reader).not_to receive(:read)

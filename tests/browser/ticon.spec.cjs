@@ -76,6 +76,19 @@ test('all networks includes calculated locations by default but honors explicit 
  await page.locator('#station-search').fill('Newlyn, GBR');
  await expect(page.locator('#result-count')).toHaveText('0 matching locations');
 });
+for(const network of ['noaa','uk'])test(`explicit ${network} station filter survives reload then switching to all networks`,async({page})=>{
+ await page.goto(`/?network=${network}`);
+ await page.locator('#toggle-filters').click();
+ await page.locator('#station-layer').selectOption('waterlevels');
+ await expect(page).toHaveURL(/layer=waterlevels/);
+ await page.reload();
+ await page.locator('#toggle-filters').click();
+ await page.locator('#station-network').selectOption('all');
+ await expect(page.locator('#station-layer')).toHaveValue('waterlevels');
+ await page.locator('#chs-notice').getByRole('button',{name:'Close',exact:true}).click();
+ await page.locator('#station-search').fill('Newlyn, GBR');
+ await expect(page.locator('#result-count')).toHaveText('0 matching locations');
+});
 for(const advanced of [false,true])test(`TICON ${advanced?'advanced':'legacy'} calculated tides open directly with distinct pins`,async({page})=>{
  if(advanced)await page.addInitScript(()=>{window.useAdvancedMarkersFixture=true;});
  let optional=0;page.on('request',r=>{if(/\/stations\/ticon-.*\/(context|nearby|photo|product)\b/.test(r.url()))optional++;});

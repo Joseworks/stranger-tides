@@ -43,3 +43,13 @@ needs Python before Ruby in its buildpacks. Verify effective Puma concurrency af
 then verify the deployed runtime before enabling only `STRANGER_TIDES_TICON_ENABLED`.
 Preserve all unrelated settings and record a rollback baseline. Physical-device acceptance,
 worldwide prediction accuracy and production load capacity are not certified by these checks.
+
+## Copilot findings assessed before merge
+
+The review on815d2cd8 reported two medium correctness issues. Both were confirmed and treated
+as blockers. Explicit water-level filters on NOAA/UK now remain serialized in shared URLs,
+preserving the choice after reload and a subsequent switch to All networks. Desktop/phone
+regressions cover both networks. TICON history end times now round down to the selected UTC
+sampling interval, so requests in the same interval share a prediction cache key. Hourly and
+fifteen-minute request regressions cover seconds-apart calls. No worker limits or offline
+protections were relaxed. Fresh final-head reviews and CI remain required.

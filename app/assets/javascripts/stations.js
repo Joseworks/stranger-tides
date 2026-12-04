@@ -7,7 +7,7 @@
   const weatherCharts = new Map();
   let locationPosition, locationIntent = 0;
   let lastLayer = 'waterlevels';
-  let measurementLimit = 1000, lastFetchAttempt = 0;
+  let measurementLimit = 1000, lastFetchAttempt = 0, explicitLayer = false;
   let markerFrame = 0, markerReset = false;
   const REFRESH_INTERVAL = 6 * 60000;
   const extras = station => (station.additional_products || []).length > 0;
@@ -64,7 +64,7 @@
       future_hours: byId('future-hours').value, units: byId('height-units').value, zone: byId('display-zone').value,
       network: byId('station-network').value === 'noaa' ? null : byId('station-network').value,
       product: byId('station-product').value === 'specialized' ? null : byId('station-product').value,
-      layer: byId('station-layer').value === 'waterlevels' && byId('station-network').value !== 'all' ? null : byId('station-layer').value })) {
+      layer: !explicitLayer && byId('station-layer').value === 'waterlevels' && byId('station-network').value !== 'all' ? null : byId('station-layer').value })) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
     window.history.replaceState(null, '', url);
@@ -600,7 +600,7 @@
     if (!byId('station-explorer')) return;
     text('location-origin', window.location.host);
     const params = new URL(window.location.href).searchParams;
-    let explicitLayer = params.has('layer');
+    explicitLayer = params.has('layer');
     for (const [key, id] of [['hours', 'history-hours'], ['future_hours', 'future-hours'], ['units', 'height-units'], ['zone', 'display-zone'], ['product', 'station-product'], ['layer', 'station-layer'], ['network', 'station-network']]) {
       const value = params.get(key); if ([...byId(id).options].some(o => o.value === value)) byId(id).value = value;
     }
