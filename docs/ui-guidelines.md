@@ -19,9 +19,23 @@ retain all source identities, data capabilities, licence notices and accessibili
    Individual pins and radial overlap selection must work without forced zooming.
    Do not draw thousands of indistinguishable pins at the same screen location.
    Use native +/− zoom controls without the camera widget or Street View Pegman;
-   retain location centering, fullscreen and map-type controls.
+   retain location centering, fullscreen and map-type controls. Size native controls
+   consistently at 44px and group fullscreen with the top controls, leaving the
+   location/zoom stack clear. Expanded phone maps retain at least 180px height;
+   location feedback must not resize that stack. Success feedback is brief, with
+   the full status retained in the station list; errors remain visible for retry.
 5. **Verify the rendered result.** Check desktop, narrow phones, expanded station
    panels and long translations. Check keyboard/touch targets, contrast, source
    links, notice/focus behaviour and horizontal overflow. Inspect actual browser
    screenshots before release; browser emulation does not certify physical devices
    or complete WCAG conformance.
+
+Manual hosted control acceptance (real SDK, fake geolocation; no physical-device certification):
+
+```sh
+LIVE_REQUIRE_MAP_CONTROLS=1 LIVE_CONTROLS_TARGET=staging PLAYWRIGHT_CHANNEL=chrome npm run test:live -- --grep 'native map controls' --project=desktop
+```
+
+This checks actual zoom changes, keyboard/touch activation, fullscreen, centering,
+chart/scroll preservation and control bounds/overlap at1280×800,390×844 and320×568,
+including expanded station panels. Public live checks remain outside fixture CI.
