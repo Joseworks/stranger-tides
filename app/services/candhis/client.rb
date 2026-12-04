@@ -16,13 +16,13 @@ module Candhis
     def configured? = KEY.match?(@key.to_s)
 
     def recent(campaign, now)
-      limit_key = 'candhis/request-limit-v1'
-      raise Noaa::Unavailable, QUOTA if @cache.exist?(limit_key)
-
       params = { camp: campaign, dateDeb: (now.to_date - 2).iso8601,
                  dateFin: (now.to_date + 1).iso8601 }
       options = { expires_in: 20.minutes, race_condition_ttl: 10.seconds }
       @cache.fetch(['candhis-v1', params], **options) do
+        limit_key = 'candhis/request-limit-v1'
+        raise Noaa::Unavailable, QUOTA if @cache.exist?(limit_key)
+
         request(params, limit_key)
       end
     rescue Faraday::Error, JSON::ParserError
