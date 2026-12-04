@@ -10,7 +10,8 @@ The tab does not change the existing tide history or forecasts.
 ## Source and access
 
 - [Cerema's CANDHIS data conditions](https://candhis.cerema.fr/doc/01_UtilisationFR.pdf)
-  specify Etalab Open Licence 2.0 and campaign partner attribution. Annex 1 lists
+  specify [Etalab Open Licence 2.0](https://www.data.gouv.fr/datasets/licence-ouverte-2-0)
+  and campaign partner attribution. Annex 1 lists
   Cerema, LOPS MARC Ifremer, and DIRM NAMO for 02911. The tab links to the source
   and licence and carries that credit.
 - The [API documentation](https://candhis.cerema.fr/doc/04_Candhis_API_v1_Utilisateur.pdf)

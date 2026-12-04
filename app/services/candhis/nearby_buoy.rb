@@ -5,7 +5,7 @@ module Candhis
     HOURS = 48
     CAMPAIGN = '02911'
     SOURCE = 'https://candhis.cerema.fr/'
-    LICENCE = 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/'
+    LICENCE = 'https://www.data.gouv.fr/datasets/licence-ouverte-2-0'
     CREDIT = 'CANDHIS / Cerema · LOPS MARC Ifremer · DIRM NAMO'
     GAUGES = %w[ronim-3 ronim-152].freeze
 

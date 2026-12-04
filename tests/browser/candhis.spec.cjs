@@ -39,7 +39,7 @@ test('the source link stays available while access is pending and a failed reque
       return route.fulfill({status: 503, json: {error: 'CANDHIS wave observations are temporarily unavailable.'}});
     }
     return route.fulfill({json: {status: 'awaiting_access', buoys: [{id: '02911', name: 'Les Pierres Noires',
-      credit: 'CANDHIS / Cerema · LOPS MARC Ifremer · DIRM NAMO', licence_url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+      credit: 'CANDHIS / Cerema · LOPS MARC Ifremer · DIRM NAMO', licence_url: 'https://www.data.gouv.fr/datasets/licence-ouverte-2-0',
       source_url: 'https://candhis.cerema.fr/'}]}});
   });
   await page.setViewportSize({width: 320, height: 720});
