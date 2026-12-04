@@ -1,0 +1,48 @@
+[
+  {
+    "shom_id": "3",
+    "name": "BREST",
+    "longitude": -4.49503994,
+    "latitude": 48.38290024,
+    "state": "OK",
+    "reseau": "RONIM",
+    "alertCustom": false,
+    "delai_alerte": "03:00"
+  },
+  {
+    "shom_id": "34",
+    "name": "LA_ROCHELLE-PALLICE",
+    "longitude": -1.2206499576568604,
+    "latitude": 46.15850067138672,
+    "state": "KO",
+    "reseau": "RONIM",
+    "alertCustom": false,
+    "delai_alerte": "06:00"
+  },
+  {
+    "shom_id": "125",
+    "name": "POINTE-A-PITRE",
+    "longitude": -61.531454,
+    "latitude": 16.224397,
+    "state": "OK",
+    "reseau": "RONIM",
+    "alertCustom": false,
+    "delai_alerte": "06:00"
+  },
+  {
+    "shom_id": "999",
+    "name": "Partner Gauge",
+    "latitude": 48,
+    "longitude": -4,
+    "state": "OK",
+    "reseau": "REFMAR"
+  },
+  {
+    "shom_id": "998",
+    "name": "Retired Gauge",
+    "latitude": 48,
+    "longitude": -4,
+    "state": "OLD",
+    "reseau": "RONIM"
+  }
+]

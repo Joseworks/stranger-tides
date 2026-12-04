@@ -242,7 +242,7 @@
         charts.forEach((chart, id) => {if (!active.has(id)) {chart.destroy(); byId(`${id}-block`)?.remove(); charts.delete(id);}});
         return;
       }
-      if (value.selected.provider === 'environment_agency') return;
+      if (['environment_agency','ronim'].includes(value.selected.provider)) return;
       state = value;
       const id = encodeURIComponent(state.selected.station_id), units = state.report.units, hours = state.report.hours, revision = state.revision;
       load('context', `${id}:${units}:${revision}`, `/stations/${id}/context?${new URLSearchParams({units})}`);

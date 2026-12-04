@@ -1,0 +1,30 @@
+{
+  "en": {
+    "messages": {
+      "France — SHOM RONIM": "France — SHOM RONIM",
+      "France": "France",
+      "Source validated": "Source validated",
+      "View this station at SHOM": "View this station at SHOM",
+      "Loading SHOM RONIM station data…": "Loading SHOM RONIM station data…",
+      "Loading fixed-date SHOM water levels…": "Loading fixed-date SHOM water levels…",
+      "Hourly water level (SHOM)": "Hourly water level (SHOM)",
+      "Hourly source data (up to 31 days)": "Hourly source data (up to 31 days)",
+      "Ten-minute source data (up to 31 days)": "Ten-minute source data (up to 31 days)",
+      "Source heights retained; units may be converted.": "Source heights retained; units may be converted.",
+      "French flag pins: measured sea levels from Shom RONIM gauges. Raw and source-validated observations are distinguished; tide forecasts are not supplied.": "French flag pins: measured sea levels from Shom RONIM gauges. Raw and source-validated observations are distinguished; tide forecasts are not supplied.",
+      "SHOM measured sea levels retain their published height reference. ZH means SHOM chart datum, not water depth. Raw readings are preliminary; source-validated readings are labelled separately. No tide forecasts are supplied.": "SHOM measured sea levels retain their published height reference. ZH means SHOM chart datum, not water depth. Raw readings are preliminary; source-validated readings are labelled separately. No tide forecasts are supplied.",
+      "SHOM history supports up to 31 days per request. Ten-minute observations prefer validated over raw values; hourly data are the published SHOM hourly product. Availability varies by date and source.": "SHOM history supports up to 31 days per request. Ten-minute observations prefer validated over raw values; hourly data are the published SHOM hourly product. Availability varies by date and source.",
+      "Choose a valid SHOM RONIM station.": "Choose a valid SHOM RONIM station.",
+      "SHOM RONIM data are temporarily unavailable. Please retry.": "SHOM RONIM data are temporarily unavailable. Please retry.",
+      "The SHOM RONIM catalog could not be read.": "The SHOM RONIM catalog could not be read.",
+      "This station is not in the SHOM RONIM catalog.": "This station is not in the SHOM RONIM catalog.",
+      "This station is not a confirmed Shom-managed RONIM gauge.": "This station is not a confirmed Shom-managed RONIM gauge.",
+      "Choose supported SHOM units.": "Choose supported SHOM units.",
+      "The SHOM observations response is invalid or too large.": "The SHOM observations response is invalid or too large.",
+      "Choose a supported SHOM history period (up to 30 days).": "Choose a supported SHOM history period (up to 30 days).",
+      "SHOM history supports up to 31 days at ten-minute or hourly resolution.": "SHOM history supports up to 31 days at ten-minute or hourly resolution.",
+      "The French RONIM network is not enabled on this app.": "The French RONIM network is not enabled on this app.",
+      "The free SHOM RONIM service supplies observations, not this product.": "The free SHOM RONIM service supplies observations, not this product."
+    }
+  }
+}

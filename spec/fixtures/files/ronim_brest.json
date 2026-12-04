@@ -1,0 +1,12 @@
+{
+  "shom_id": "3",
+  "name": "BREST",
+  "reseau": "RONIM",
+  "gestionnaire": "Shom",
+  "verticalRef": {
+    "nom_ref": "IGN69",
+    "zero_hydro": "zero_hydrographique",
+    "zh_ref": "-3.635"
+  },
+  "fuseau_horaire": "0"
+}

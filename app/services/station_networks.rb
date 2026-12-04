@@ -3,8 +3,9 @@
 class StationNetworks
   def initialize(network)
     @network = network
-    raise Noaa::NoData, 'Choose a supported station network.' unless %w[noaa uk canada
-                                                                        all ticon].include?(network)
+    return if %w[noaa uk canada all ticon france].include?(network)
+
+    raise Noaa::NoData, 'Choose a supported station network.'
   end
 
   def call
@@ -12,7 +13,14 @@ class StationNetworks
     return noaa if @network == 'noaa'
     return canada if @network == 'canada'
     return ticon if @network == 'ticon'
+    return france if @network == 'france'
 
+    all
+  end
+
+  private
+
+  def all
     warnings = []
     results = providers.filter_map do |retrieve|
       retrieve.call
@@ -27,13 +35,21 @@ class StationNetworks
       withheld_stations: results.pluck(:withheld_stations).compact.flatten }
   end
 
-  private
-
   def providers
     result = [-> { noaa }, -> { uk }]
     result << -> { ticon } if Ticon::Catalog.enabled?
     result << -> { canada } if ENV['STRANGER_TIDES_CANADA_ENABLED'] == '1'
+    result << -> { france } if Ronim::Catalog.enabled?
     result
+  end
+
+  def france
+    unless Ronim::Catalog.enabled?
+      raise Noaa::NoData, 'The French RONIM network is not enabled on this app.'
+    end
+
+    { stations: Ronim::Catalog.new.stations,
+      status: { refreshed_at: Time.current.iso8601, stale: false } }
   end
 
   def ticon

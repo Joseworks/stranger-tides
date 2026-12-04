@@ -9,7 +9,7 @@
   const monthly = () => result.window.calendar_months;
   const stamp = point => monthly() ? point.period : state.date(point.time);
   const predictionName = () => state?.selected.provider === 'ticon' ? tr('Calculated tide prediction') : tr('Tide prediction');
-  const observedName = () => state?.selected.provider === 'ticon' ? tr('Calculated tide prediction') : state?.selected.provider === 'chs' && result.window.resolution === 'hourly' ? tr('Hourly water level (CHS)') : monthly() ? tr('Monthly mean water level (MSL)') : result.window.resolution === 'hourly' ? tr('Verified hourly water level') : tr('Observed water level');
+  const observedName = () => state?.selected.provider === 'ticon' ? tr('Calculated tide prediction') : state?.selected.provider === 'ronim' && result.window.resolution === 'hourly' ? tr('Hourly water level (SHOM)') : state?.selected.provider === 'chs' && result.window.resolution === 'hourly' ? tr('Hourly water level (CHS)') : monthly() ? tr('Monthly mean water level (MSL)') : result.window.resolution === 'hourly' ? tr('Verified hourly water level') : tr('Observed water level');
   const datasets = () => [
     {name: observedName(), product: result.window.product, values: result.observations},
     {name: predictionName(), product: 'predictions', values: result.predictions},
@@ -48,7 +48,7 @@
     byId('history-rows').replaceChildren(...rows.slice(0,limit).map(({name, point}) => {
       const row = node('tr','');
       [stamp(point), name, point.value === null ? tr('Missing') : `${point.value} ${unit()}`,
-        `${({v:tr('Verified'),p:tr('Preliminary'),good:tr('Source QC passed'),unreviewed:tr('Not evaluated'),suspect:tr('Suspect value suppressed'),calculated:tr('Calculated')}[point.quality] || tr('Not provided'))} / ${point.flags || tr('Not provided')}`].forEach(value => row.append(node('td',value)));
+        `${({validated:tr('Source validated'),v:tr('Verified'),p:tr('Preliminary'),good:tr('Source QC passed'),unreviewed:tr('Not evaluated'),suspect:tr('Suspect value suppressed'),calculated:tr('Calculated')}[point.quality] || tr('Not provided'))} / ${point.flags || tr('Not provided')}`].forEach(value => row.append(node('td',value)));
       return row;
     }));
     byId('history-page').textContent = tr`Showing ${Math.min(limit, rows.length)} of ${rows.length} measurements. CSV includes all loaded rows, including gaps and flags.`;
@@ -86,7 +86,7 @@
     request?.abort(); const token = ++version, controller = new AbortController(); request = controller;
     const params = parameters(); key = `${state.selected.station_id}:${params}`; requestedUnits = state.units;
     byId('history-export').disabled = true; byId('history-results').setAttribute('aria-busy','true');
-    byId('history-status').textContent = state.selected.provider === 'ticon' ? tr('Calculating fixed-date TICON-4 tides…') : state.selected.provider === 'chs' ? tr('Loading Canadian historical water levels…') : state.selected.provider === 'environment_agency' ? tr('Loading fixed-date Environment Agency water levels…') : tr('Loading fixed-date NOAA water levels…');
+    byId('history-status').textContent = state.selected.provider === 'ronim' ? tr('Loading fixed-date SHOM water levels…') : state.selected.provider === 'ticon' ? tr('Calculating fixed-date TICON-4 tides…') : state.selected.provider === 'chs' ? tr('Loading Canadian historical water levels…') : state.selected.provider === 'environment_agency' ? tr('Loading fixed-date Environment Agency water levels…') : tr('Loading fixed-date NOAA water levels…');
     try {
       const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/history?${params}`, {signal: controller.signal});
       if (!response.headers.get('content-type')?.includes('application/json')) throw Error(tr('Historical data are unavailable. Try again.'));
@@ -111,7 +111,7 @@
       d.product, result.window.resolution, result.datum, unit(), result.window.begin_date, result.window.end_date,
       monthly() ? p.period : p.time, p.value, p.quality, p.flags, p.type, result.fetched_at,
       result.warnings.map(w => `${w.product}: ${w.message}`).join(' ')]));
-    if (result.station.provider === 'ticon') {
+    if (['ticon','ronim'].includes(result.station.provider)) {
       headers.push('source_name', 'source_url', 'licence_url', 'attribution_notice');
       rows.forEach(row => row.push(result.source_name, result.source_url, result.licence_url, result.attribution));
     }
@@ -133,7 +133,7 @@
     const params = new URLSearchParams(location.search);
     byId('history-start').value = params.get('begin_date') || past; byId('history-end').value = params.get('end_date') || today;
     for (const id of ['history-start','history-end']) byId(id).max = today;
-    if (['auto','six_minute','hourly','monthly','fifteen_minute'].includes(params.get('resolution'))) byId('history-resolution').value = params.get('resolution');
+    if (['auto','six_minute','hourly','monthly','fifteen_minute','ten_minute'].includes(params.get('resolution'))) byId('history-resolution').value = params.get('resolution');
     byId('historical-explorer').open = byId('historical-explorer').open || params.has('begin_date') || params.has('end_date');
     byId('history-form').addEventListener('submit', event => {event.preventDefault(); load();});
     byId('history-export').addEventListener('click', exportCsv);
@@ -153,13 +153,13 @@
     },
     update(value) {
       initialize(); state = value;
-      const uk = state.selected.provider === 'environment_agency', canadian = state.selected.provider === 'chs', ticon = state.selected.provider === 'ticon', resolution = byId('history-resolution');
-      for (const option of resolution.options) if (option.value !== 'auto') option.disabled = option.hidden = uk ? option.value !== 'fifteen_minute' : (canadian || ticon) ? !['fifteen_minute','hourly'].includes(option.value) : option.value === 'fifteen_minute';
-      byId('history-resolution').querySelector('option[value=hourly]').textContent = ticon ? tr('Calculated hourly (up to 365 days)') : canadian ? tr('Hourly (up to 31 days)') : tr('Verified hourly (up to 365 days)');
+      const french = state.selected.provider === 'ronim', uk = state.selected.provider === 'environment_agency', canadian = state.selected.provider === 'chs', ticon = state.selected.provider === 'ticon', resolution = byId('history-resolution');
+      for (const option of resolution.options) if (option.value !== 'auto') option.disabled = option.hidden = french ? !['ten_minute','hourly'].includes(option.value) : uk ? option.value !== 'fifteen_minute' : (canadian || ticon) ? !['fifteen_minute','hourly'].includes(option.value) : ['ten_minute','fifteen_minute'].includes(option.value);
+      byId('history-resolution').querySelector('option[value=hourly]').textContent = french ? tr('Hourly source data (up to 31 days)') : ticon ? tr('Calculated hourly (up to 365 days)') : canadian ? tr('Hourly (up to 31 days)') : tr('Verified hourly (up to 365 days)');
       byId('history-resolution').querySelector('option[value=fifteen_minute]').textContent = (canadian || ticon) ? tr('Fifteen-minute (up to 31 days)') : tr('Fifteen-minute (past 28 days)');
       if (resolution.selectedOptions[0].disabled) resolution.value = 'auto';
       byId('history-help').dataset.noaaHelp ||= byId('history-help').textContent;
-      byId('history-help').textContent = ticon ? tr('TICON-4 calculates astronomical tides, not historical observations. Choose up to 31 days at fifteen-minute resolution or 365 days hourly. Heights are relative to the source record mean; no chart-datum conversion is available.') : canadian ? tr('Canadian history supports up to 31 days per request. Fifteen-minute and hourly values retain CHS quality flags; hourly does not mean verified.') : uk ? tr('UK readings are 15-minute means from the rolling past 28 days. Future tides and hourly/monthly products are not supplied.') : byId('history-help').dataset.noaaHelp;
+      byId('history-help').textContent = french ? tr('SHOM history supports up to 31 days per request. Ten-minute observations prefer validated over raw values; hourly data are the published SHOM hourly product. Availability varies by date and source.') : ticon ? tr('TICON-4 calculates astronomical tides, not historical observations. Choose up to 31 days at fifteen-minute resolution or 365 days hourly. Heights are relative to the source record mean; no chart-datum conversion is available.') : canadian ? tr('Canadian history supports up to 31 days per request. Fifteen-minute and hourly values retain CHS quality flags; hourly does not mean verified.') : uk ? tr('UK readings are 15-minute means from the rolling past 28 days. Future tides and hourly/monthly products are not supplied.') : byId('history-help').dataset.noaaHelp;
       const min = ticon ? '1900-01-01' : uk ? new Date(Date.now() - 27 * 86400000).toISOString().slice(0,10) : '1800-01-01';
       for (const id of ['history-start','history-end']) byId(id).min = min;
       if (uk && !key && !new URLSearchParams(location.search).has('begin_date') && byId('history-start').value < min) byId('history-start').value = min;

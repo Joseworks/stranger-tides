@@ -27,10 +27,11 @@
   const zone = () => byId('display-zone').value === 'station' ? report?.station_timezone || 'UTC' :
     byId('display-zone').value === 'utc' ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
   const date = (value, timeZone = zone()) => new Intl.DateTimeFormat(window.AppI18n.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(value));
+  const isFrance = station => station?.provider === 'ronim';
   const isUk = station => station?.provider === 'environment_agency';
   const isTicon = station => station?.provider === 'ticon';
   const isCanada = station => station?.provider === 'chs';
-  const quality = value => ({ calculated: tr('Calculated'), p: tr('Preliminary'), v: tr('Verified'), good: tr('Source QC passed'), unreviewed: tr('Not evaluated'), suspect: tr('Suspect value suppressed') }[value] || tr('Quality not provided'));
+  const quality = value => ({ validated: tr('Source validated'), calculated: tr('Calculated'), p: tr('Preliminary'), v: tr('Verified'), good: tr('Source QC passed'), unreviewed: tr('Not evaluated'), suspect: tr('Suspect value suppressed') }[value] || tr('Quality not provided'));
   const unit = () => (report?.units || byId('height-units').value) === 'metric' ? 'm' : 'ft';
   function element(tag, value, className) {
     const node = document.createElement(tag); node.textContent = tr(value);
@@ -140,7 +141,7 @@
         const content = element('button', '●', `map-pin individual-pin${hasExtras ? ' extra-pin' : ''}`);
         content.type = 'button'; content.setAttribute('aria-label', title);
         if (isTicon(station)) {content.classList.add('ticon-pin'); content.textContent = '≈';}
-        if (isUk(station) || isCanada(station)) {
+        if (isUk(station) || isCanada(station) || isFrance(station)) {
           content.classList.add('country-pin');
           const flag = document.createElement('img'); flag.src = markerUrl(station); flag.alt = '';
           flag.setAttribute('aria-hidden', 'true'); content.replaceChildren(flag);
@@ -159,13 +160,14 @@
   }
   function markerUrl(station) {
     const data = byId('full_map').dataset;
+    if (isFrance(station)) return data.frMarkerIcon;
     if (isTicon(station)) return data.ticonMarkerIcon;
     if (isCanada(station)) return highlighted(station) ? data.caExtraMarkerIcon : data.caMarkerIcon;
     return isUk(station) ? (highlighted(station) ? data.ukExtraMarkerIcon : data.ukMarkerIcon) :
       highlighted(station) ? data.extraMarkerIcon : data.markerIcon;
   }
   function markerIcon(station) {
-    if (isUk(station) || isCanada(station)) {
+    if (isUk(station) || isCanada(station) || isFrance(station)) {
       const size = station.station_id === selected?.station_id ? 40 : 30;
       return {url: markerUrl(station), scaledSize: new google.maps.Size(size, size * 1.3),
         anchor: new google.maps.Point(size / 2, size * 1.3)};
@@ -232,6 +234,7 @@
         select: station => selectStation(station, {preserveViewport: true}), redraw: () => renderMarkers()});
       if (byId('station-network').value === 'canada' && !selected) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
       if (byId('station-network').value === 'ticon' && !selected) {map.setCenter({lat:20,lng:0});map.setZoom(2);}
+      if (byId('station-network').value === 'france' && !selected) {map.setCenter({lat:46.5,lng:2.5});map.setZoom(5);}
       if (byId('station-network').value === 'uk' && !selected) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
       positionSelectedStation();
       if (locationPosition) {map.setCenter(locationPosition); map.setZoom(8);}
@@ -260,9 +263,9 @@
     savedFocus = document.activeElement; selected = station; report = null; window.StationPhotos.reset(station); window.StationExtras.reset(); window.StationHistory.reset(); updateStationZone();
     byId('station-panel').hidden = false; text('station-heading', stationLabel(station));
     configureProvider(station);
-    text('station-code', `${isTicon(station) ? 'TICON-4' : isCanada(station) ? 'CHS' : isUk(station) ? 'Environment Agency' : 'NOAA'} ${station.source_code || station.source_id || station.station_id}`); window.StationLayout.selected(station);
-    byId('noaa-station-link').href = (isUk(station) || isCanada(station) || isTicon(station)) ? station.source_url : `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.station_id)}`;
-    byId('noaa-station-link').textContent = isTicon(station) ? tr('View TICON-4 source data') : isCanada(station) ? tr('View this station at CHS') : isUk(station) ? tr('View this station at Environment Agency') : tr('View this station at NOAA');
+    text('station-code', `${isFrance(station) ? 'Shom RONIM' : isTicon(station) ? 'TICON-4' : isCanada(station) ? 'CHS' : isUk(station) ? 'Environment Agency' : 'NOAA'} ${station.source_code || station.source_id || station.station_id}`); window.StationLayout.selected(station);
+    byId('noaa-station-link').href = (isUk(station) || isCanada(station) || isFrance(station) || isTicon(station)) ? station.source_url : `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.station_id)}`;
+    byId('noaa-station-link').textContent = isFrance(station) ? tr('View this station at SHOM') : isTicon(station) ? tr('View TICON-4 source data') : isCanada(station) ? tr('View this station at CHS') : isUk(station) ? tr('View this station at Environment Agency') : tr('View this station at NOAA');
     positionSelectedStation({preserveViewport});
     renderMarkers();
     updateSelectedMarkers();
@@ -307,7 +310,7 @@
     }
     byId('retry-report').hidden = true;
     byId('station-charts').setAttribute('aria-busy', 'true');
-    text('report-status', updating ? tr('Updating station charts…') : isTicon(selected) ? tr('Calculating TICON-4 tides…') : isCanada(selected) ? tr('Loading Canadian station data…') : isUk(selected) ? tr('Loading Environment Agency station data…') : tr('Loading NOAA station data…'));
+    text('report-status', updating ? tr('Updating station charts…') : isFrance(selected) ? tr('Loading SHOM RONIM station data…') : isTicon(selected) ? tr('Calculating TICON-4 tides…') : isCanada(selected) ? tr('Loading Canadian station data…') : isUk(selected) ? tr('Loading Environment Agency station data…') : tr('Loading NOAA station data…'));
     byId('report-status').classList.remove('quiet-status');
     try {
       const params = new URLSearchParams({ hours: byId('history-hours').value, future_hours: byId('future-hours').value, units: byId('height-units').value });
@@ -577,6 +580,7 @@
   }
   function updateAttribution() {
     byId('noaa-attribution').hidden = !stations.some(station => !station.provider || station.provider === 'noaa') && !(selected && (!selected.provider || selected.provider === 'noaa'));
+    byId('ronim-attribution').hidden = !stations.some(isFrance) && !isFrance(selected);
     byId('uk-attribution').hidden = !stations.some(isUk) && !isUk(selected);
     const canadian = stations.some(isCanada) || isCanada(selected);
     byId('chs-attribution').hidden = !canadian;
@@ -592,15 +596,16 @@
   }
   function configureProvider(station) {
     updateAttribution();
-    const uk = isUk(station), canadian = isCanada(station), ticon = isTicon(station);
+    const uk = isUk(station), french = isFrance(station), canadian = isCanada(station), ticon = isTicon(station);
+    byId('ronim-products-note').hidden = !french;
     byId('ticon-products-note').hidden = !ticon;
     byId('tab-weather').textContent = canadian ? tr('More data') : tr('Weather');
-    byId('nearby-buoys').hidden = uk || canadian || ticon;
+    byId('nearby-buoys').hidden = uk || french || canadian || ticon;
     byId('weather-description').hidden = canadian;
     byId('weather-description').textContent = canadian ? tr('Available additional CHS station products.') : tr('Available station measurements and nearby buoy observations.');
-    byId('station-photo').hidden = uk || canadian || ticon;
-    byId('forecast-products').hidden = uk || canadian || ticon;
-    for (const id of ['planning-control', 'planning-products', 'tab-weather']) byId(id).hidden = uk || (ticon && id === 'tab-weather');
+    byId('station-photo').hidden = uk || french || canadian || ticon;
+    byId('forecast-products').hidden = uk || french || canadian || ticon;
+    for (const id of ['planning-control', 'planning-products', 'tab-weather']) byId(id).hidden = uk || french || (ticon && id === 'tab-weather');
     byId('uk-products-note').hidden = !uk;
     byId('planning-products').querySelector('summary').textContent = ticon ? tr('Future calculated tides') : tr('Future tides & observed difference');
     const hours = byId('history-hours');
@@ -638,6 +643,7 @@
       }
       if (network === 'canada' && !selected && map) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
       if (network === 'ticon' && !selected && map) {map.setCenter({lat:20,lng:0});map.setZoom(2);}
+      if (network === 'france' && !selected && map) {map.setCenter({lat:46.5,lng:2.5});map.setZoom(5);}
       if (network === 'uk' && !selected && map) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
     } catch (_) {
       if (token !== catalogGeneration) return;
@@ -656,6 +662,7 @@
     if (params.get('station')?.startsWith('ticon-') && byId('full_map').dataset.ticonEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'ticon';
     if ((byId('station-network').value === 'ticon' || params.get('station')?.startsWith('ticon-')) && !params.has('layer')) byId('station-layer').value = 'tidepredictions';
     if (byId('station-network').value === 'all' && !params.has('layer')) byId('station-layer').value = 'all';
+    if (params.get('station')?.startsWith('ronim-') && byId('full_map').dataset.franceEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'france';
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
     if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
     const openChsNotice = () => {
@@ -668,6 +675,7 @@
     byId('site-notice').addEventListener('close', updateAttribution);
     byId('station-network').addEventListener('change', () => {
       if (byId('station-network').value === 'ticon') byId('station-layer').value = 'tidepredictions';
+      if (byId('station-network').value === 'france' && !explicitLayer) byId('station-layer').value = 'waterlevels';
       if (byId('station-network').value === 'all' && !explicitLayer) byId('station-layer').value = 'all';
       updateUrl(); loadCatalog();
     });

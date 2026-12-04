@@ -16,7 +16,7 @@ test('compact legend identifies TICON and expands source differences within the 
   await expect(legend).not.toHaveAttribute('open','');
   await expect(legend.locator('dl')).toBeHidden();
   const before=await page.evaluate(()=>({x:scrollX,y:scrollY}));
-  await summary.click();await expect(legend.locator('dt')).toHaveCount(4);
+  await summary.click();await expect(legend.locator('dt')).toHaveCount(5);
   await expect(legend.locator('dl')).toContainText('NOAA CO-OPS');
   await expect(legend.locator('dl')).toContainText('Environment Agency');
   await expect(legend.locator('dl')).toContainText('CHS');
