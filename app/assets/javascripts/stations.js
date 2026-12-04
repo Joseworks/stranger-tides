@@ -187,6 +187,7 @@
   window.initMap = () => {
     try {
       map = new google.maps.Map(byId('full_map'), { center: { lat: 38.88, lng: -98.35 }, zoom: 3,
+        zoomControl: true, cameraControl: false, streetViewControl: false,
         ...(byId('full_map').dataset.mapId ? { mapId: byId('full_map').dataset.mapId } : {}) });
       const locationControl = element('div', '', 'map-location-control');
       const locate = element('button', '');

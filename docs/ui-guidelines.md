@@ -18,6 +18,8 @@ retain all source identities, data capabilities, licence notices and accessibili
    Keep the current station and scroll position while searching or adjusting graphs.
    Individual pins and radial overlap selection must work without forced zooming.
    Do not draw thousands of indistinguishable pins at the same screen location.
+   Use native +/− zoom controls without the camera widget or Street View Pegman;
+   retain location centering, fullscreen and map-type controls.
 5. **Verify the rendered result.** Check desktop, narrow phones, expanded station
    panels and long translations. Check keyboard/touch targets, contrast, source
    links, notice/focus behaviour and horizontal overflow. Inspect actual browser
