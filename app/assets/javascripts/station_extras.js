@@ -176,10 +176,60 @@
     parent.querySelectorAll('.buoy-card').forEach(card => {if (!activeCards.has(card.id)) card.remove();});
     if (result.warnings?.length) block(parent, 'buoy-intro').append(node('p', result.warnings.join(' '), 'muted'));
   }
+  function candhis(active) {
+    const parent = byId('nearby-buoys'), result = results.get('nearby'), buoy = result?.buoys?.[0];
+    const intro = [node('h2', buoy ? `${buoy.name} (${buoy.id})` : tr('Nearby CANDHIS buoy')),
+      node('p', tr('Offshore wave observations from a separate instrument.'), 'muted')];
+    if (buoy) {
+      const credit = node('p', buoy.credit + ' · ', 'muted');
+      credit.append(link(tr('Open Licence 2.0'), buoy.licence_url), document.createTextNode(' · '),
+        link(tr('View observations at CANDHIS'), buoy.source_url));
+      intro.push(credit);
+    }
+    let status = tr('Loading CANDHIS observations…');
+    if (result?.status === 'awaiting_access') status = tr('Live wave charts are awaiting CANDHIS access.');
+    if (result?.status === 'empty') status = tr('No wave observations are available for the past 48 hours.');
+    if (buoy?.latest_at) status = tr`Latest buoy observation: ${state.date(buoy.latest_at)} · Preliminary${buoy.stale ? tr(' · Stale observations') : ''}`;
+    const feedback = node('p', result?.error || status, 'muted'); feedback.setAttribute('role', 'status');
+    intro.push(feedback);
+    if (result?.error || result?.refresh_error) {
+      if (result.refresh_error) intro.push(node('p', tr('Wave refresh failed. Check the timestamp on the previous observations.'), 'muted'));
+      const retry = node('button', tr('Retry buoy data'));
+      retry.type = 'button';
+      retry.addEventListener('click', () => {requests.delete('nearby'); updateCandhis();});
+      intro.push(retry);
+    }
+    label(parent, 'buoy-intro', ...intro);
+    if (!buoy?.series) return;
+    const metric = result.units === 'metric';
+    const definitions = {...products(metric), max_wave_height: [tr('Maximum wave height'), metric ? 'm' : 'ft'],
+      significant_wave_period: [tr('Significant wave period'), 's'], wave_direction: [tr('Direction at spectral peak'), '°']};
+    const subtitle = tr`CANDHIS ${buoy.id} · Past ${result.hours} hours`;
+    const heights = ['wave_height','max_wave_height'].filter(key => buoy.series[key]).map(key => ({
+      name: definitions[key][0], data: points(buoy.series[key], 60)
+    }));
+    draw(parent, 'candhis-heights', tr('Wave heights'), definitions.wave_height[1], heights, active, subtitle);
+    for (const key of ['significant_wave_period','wave_direction','water_temperature']) {
+      if (!buoy.series[key]) continue;
+      const [title, units] = definitions[key], direction = key === 'wave_direction';
+      draw(parent, `candhis-${key}`, title, units,
+        [{name: title, type: direction ? 'scatter' : 'line', data: points(buoy.series[key], 60)}],
+        active, subtitle, direction ? {axis: {min: 0, max: 360}} : {});
+    }
+  }
+  function updateCandhis() {
+    if (!state?.selected.nearby_candhis || byId('view-weather').hidden) return;
+    const id = encodeURIComponent(state.selected.station_id), {units} = state.report;
+    load('nearby', `${id}:${units}:${state.revision}`, `/stations/${id}/nearby?${new URLSearchParams({units})}`);
+    render();
+  }
+  document.addEventListener('station:view-changed', updateCandhis);
   function render() {
     if (!state) return;
-    const active = new Set(); planning(active); context(active); buoys(active);
-    if ([...results.values()].some(value => value.error || value.refresh_error || value.warnings?.length)) {
+    const active = new Set();
+    if (state.selected.nearby_candhis) { if (byId('view-weather').hidden) return; candhis(active); }
+    else { planning(active); context(active); buoys(active); }
+    if (!state.selected.nearby_candhis && [...results.values()].some(value => value.error || value.refresh_error || value.warnings?.length)) {
       const button = node('button', tr('Retry additional products')); button.type = 'button';
       button.addEventListener('click', () => { requests.forEach(r => r.controller.abort()); requests.clear(); results.clear(); window.StationExtras.update(state); });
       if ([...results.values()].some(value => value.refresh_error)) block(byId('station-context'), 'context-intro').append(node('p', tr('Some additional products could not be refreshed. Previous data remain displayed; check their timestamps.'), 'muted'));
@@ -217,9 +267,10 @@
     old?.controller.abort(); if (!state.preserveView) results.delete(kind);
     const controller = new AbortController(), token = epoch, preserve = Boolean(state.preserveView);
     requests.set(kind, {key, controller});
+    const message = state.selected.nearby_candhis ? tr('CANDHIS wave observations are temporarily unavailable.') : tr('Optional NOAA data is unavailable.');
     fetch(url, {signal: controller.signal}).then(async response => {
-      if (!response.headers.get('content-type')?.includes('application/json')) throw Error(tr('Optional NOAA data is unavailable.'));
-      const payload = await response.json(); if (!response.ok) throw Error(payload.error || tr('Optional NOAA data is unavailable.')); return payload;
+      if (!response.headers.get('content-type')?.includes('application/json')) throw Error(message);
+      const payload = await response.json(); if (!response.ok) throw Error(payload.error || message); return payload;
     }).then(payload => {
       if (token === epoch && requests.get(kind)?.key === key) {results.set(kind, retainOptional(kind, payload, preserve)); render();}
     }).catch(error => {
@@ -241,6 +292,9 @@
         byId('departure-note').hidden = true;
         charts.forEach((chart, id) => {if (!active.has(id)) {chart.destroy(); byId(`${id}-block`)?.remove(); charts.delete(id);}});
         return;
+      }
+      if (value.selected.provider === 'ronim' && value.selected.nearby_candhis) {
+        state = value; updateCandhis(); return;
       }
       if (['environment_agency','ronim'].includes(value.selected.provider)) return;
       state = value;

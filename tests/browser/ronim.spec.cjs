@@ -17,7 +17,7 @@ for(const advanced of [false,true])test(`RONIM ${advanced?'advanced':'legacy'} p
  await expect(page.locator('.latest-reading')).toContainText('ZH (SHOM)');
  await expect(page.locator('.latest-reading')).toContainText('Preliminary');
  await expect(page.locator('#ronim-products-note')).toContainText('not water depth');
- for(const id of ['tab-weather','planning-control','planning-products','station-photo','forecast-products'])await expect(page.locator('#'+id)).toBeHidden();
+ for(const id of ['planning-control','planning-products','station-photo','forecast-products'])await expect(page.locator('#'+id)).toBeHidden();
  const marker=page.getByRole('button',{name:'Brest, FR ronim-3',exact:true});
  await expect(marker.locator('img')).toHaveAttribute('src',/fr_marker/);
  await expect(page.locator('#display-zone option[value=station]')).toContainText('Europe/Paris');
