@@ -23,7 +23,8 @@ class StationNetworks
     raise Noaa::Unavailable, warnings.join(' ') if results.empty?
 
     { stations: results.flat_map { |result| result[:stations] }, status: results.first[:status],
-      network_warnings: warnings, products_warning: results.any? { |r| r[:products_warning] } }
+      network_warnings: warnings, products_warning: results.any? { |r| r[:products_warning] },
+      withheld_stations: results.pluck(:withheld_stations).compact.flatten }
   end
 
   private
@@ -41,7 +42,8 @@ class StationNetworks
     end
 
     catalog = Ticon::Catalog.new
-    { stations: catalog.stations, status: { stale: false }, source: catalog.metadata }
+    { stations: catalog.stations, status: { stale: false }, source: catalog.metadata,
+      withheld_stations: Ticon::Catalog.withheld_stations }
   end
 
   def noaa

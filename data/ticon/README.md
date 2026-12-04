@@ -24,8 +24,12 @@ record dates. Stable namespaced IDs are hashes of the source agency and original
 No operating status is inferred. Several source records can describe the same physical gauge;
 the snapshot preserves their identities and the app’s overlap picker makes them selectable.
 
-The derived JSON contains 3,935 records; 623 were excluded for source quality, 125 for lake/type,
-and 155 for negligible astronomical tides. The gzip has a deterministic timestamp.
+The derived JSON contains 3,930 records; 623 were excluded for source quality, 125 for lake/type,
+155 for negligible astronomical tides, and five exact source records are withheld pending
+independent timing validation. The policy is `withheld_records.json`; see
+[the timing review](../../docs/ticon-timing-review-2026-12-04.md) for references, archived
+original constants, comparison windows and reinstatement criteria. No blanket provider ban
+or one-hour correction is applied. The gzip has a deterministic timestamp.
 
 **Height reference:** predictions have zero mean and are relative to the source record mean.
 The CSV's `datum_information` describes the original observations; it does not supply the mean

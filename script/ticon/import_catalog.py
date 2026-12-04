@@ -24,6 +24,8 @@ def number(value):
 
 
 def import_catalog(source):
+    policy = json.loads((Path(__file__).resolve().parents[2] / 'data/ticon/withheld_records.json').read_text())
+    withheld = {row['station_id']: row for row in policy['stations']}
     groups = collections.defaultdict(list)
     with source.open(newline='', encoding='utf-8-sig') as stream:
         reader = csv.DictReader(stream)
@@ -60,6 +62,13 @@ def import_catalog(source):
         if len(country) != 3 or not country.isalpha():
             raise ValueError(f'Invalid country: {name}')
         code = hashlib.sha256(f'{provider}:{name}'.encode()).hexdigest()[:16]
+        station_id = f'ticon-{code}'
+        if station_id in withheld:
+            review = withheld[station_id]
+            if (review['record_source'], review['source_id']) != (provider, name):
+                raise ValueError(f'Withheld identity mismatch: {name}')
+            excluded['timing_validation'] += 1
+            continue
         display = name.rsplit('-', 3)[0].replace('_', ' ').strip().title()
         first = dt.datetime.strptime(row['start_date'], '%d/%m/%Y').date().isoformat()
         last = dt.datetime.strptime(row['end_date'], '%d/%m/%Y').date().isoformat()

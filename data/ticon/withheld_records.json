@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "issue_url": "https://github.com/Joseworks/stranger-tides/issues/68",
+  "reason": "TICON-4 predictions for this source record are temporarily withheld while tide timing is reviewed.",
+  "stations": [
+    {
+      "station_id": "ticon-0a63a4dcd9878420",
+      "station_name": "Hong Kong",
+      "source_id": "hong_kong-329b-hkg-uhslc_rq",
+      "record_source": "gesla4.UHSLC_RQ"
+    },
+    {
+      "station_id": "ticon-6d4f9ea2187f17b4",
+      "station_name": "Hong Kong",
+      "source_id": "hong_kong-329a-hkg-uhslc_rq",
+      "record_source": "gesla4.UHSLC_RQ"
+    },
+    {
+      "station_id": "ticon-75cd6834d6770ee0",
+      "station_name": "Vlissingen",
+      "source_id": "vlissingen-vlis-nld-rws",
+      "record_source": "gesla4.RWS"
+    },
+    {
+      "station_id": "ticon-d8ad90baed3efbaa",
+      "station_name": "Hong Kong",
+      "source_id": "hong_kong-329-hkg-uhslc_fd",
+      "record_source": "gesla4.UHSLC_FD"
+    },
+    {
+      "station_id": "ticon-df5de30f3cfc255c",
+      "station_name": "Norderneyriffgat",
+      "source_id": "norderneyriffgat-9360010-deu-wsv",
+      "record_source": "gesla4.WSV"
+    }
+  ]
+}
