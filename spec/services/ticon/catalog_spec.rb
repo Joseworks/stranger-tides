@@ -26,4 +26,13 @@ RSpec.describe Ticon::Catalog do
     missing = described_class.new(path: Rails.root.join('tmp/no-ticon-snapshot.gz'))
     expect { missing.stations }.to raise_error(Noaa::Unavailable)
   end
+
+  it 'shares immutable bundled harmonics across concurrent requests' do
+    id = described_class.new.stations.first.fetch('station_id')
+    rows = Array.new(5) { Thread.new { described_class.new.find(id) } }.map(&:value)
+
+    expect(rows.map(&:object_id).uniq.size).to eq(1)
+    expect { rows.first['constituents'].values.first[0] = 0 }.to raise_error(FrozenError)
+    expect(described_class.new.find(id)).to equal(rows.first)
+  end
 end

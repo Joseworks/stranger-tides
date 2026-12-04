@@ -9,8 +9,17 @@ module Ticon
     SOURCE_URL = 'https://doi.org/10.17882/109129'
     LICENCE_URL = 'https://creativecommons.org/licenses/by/4.0/'
     DATUM = 'TICON record mean'
+    SNAPSHOT_LOCK = Mutex.new
 
     def self.enabled? = ENV['STRANGER_TIDES_TICON_ENABLED'] == '1'
+
+    # This bundled file changes only on deployment. Share one immutable copy across
+    # requests instead of deserializing all harmonic constants from Rails.cache.
+    def self.snapshot(path)
+      return load_snapshot(path) unless path == PATH
+
+      SNAPSHOT_LOCK.synchronize { @snapshot ||= load_snapshot(path) }
+    end
 
     def initialize(path: PATH)
       @path = path
@@ -29,20 +38,23 @@ module Ticon
 
     def public_station(row) = row.except('constituents')
 
+    def self.load_snapshot(path)
+      data = JSON.parse(Zlib::GzipReader.open(path, &:read), freeze: true)
+      raise Noaa::Unavailable, 'The TICON-4 catalog could not be read.' unless
+        data['version'] == 1 && data['stations'].is_a?(Array)
+
+      data
+    rescue SystemCallError, Zlib::Error, JSON::ParserError
+      raise Noaa::Unavailable, 'The TICON-4 catalog could not be read.'
+    end
+    private_class_method :load_snapshot
+
     private
 
     def records = payload.fetch('stations')
 
     def payload
-      @payload ||= Rails.cache.fetch(['ticon-catalog-v1', @path.to_s], expires_in: 1.day) do
-        data = JSON.parse(Zlib::GzipReader.open(@path, &:read))
-        raise Noaa::Unavailable, 'The TICON-4 catalog could not be read.' unless
-          data['version'] == 1 && data['stations'].is_a?(Array)
-
-        data
-      end
-    rescue SystemCallError, Zlib::Error, JSON::ParserError
-      raise Noaa::Unavailable, 'The TICON-4 catalog could not be read.'
+      @payload ||= self.class.snapshot(@path)
     end
   end
 end
