@@ -59,7 +59,7 @@
   }
   class Size {constructor(width,height) {this.width=width;this.height=height;}}
   class Point {constructor(x,y) {this.x=x;this.y=y;}}
-  window.google = {maps:{Map,Marker,InfoWindow,OverlayView,Size,Point,ControlPosition:{RIGHT_BOTTOM:'RIGHT_BOTTOM'},marker:{AdvancedMarkerElement}}};
+  window.google = {maps:{Map,Marker,InfoWindow,OverlayView,Size,Point,ControlPosition:{RIGHT_BOTTOM:'RIGHT_BOTTOM',TOP_LEFT:'TOP_LEFT'},MapTypeControlStyle:{DROPDOWN_MENU:'DROPDOWN_MENU'},marker:{AdvancedMarkerElement}}};
   if (window.useAdvancedMarkersFixture) document.querySelector('#full_map').dataset.mapId='offline-map';
   window.initMap();
 })();

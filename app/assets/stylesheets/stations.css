@@ -52,12 +52,18 @@ a { color: #076f77; }
 #station-results .extra-label { color: #713f99; }
 #station-results .extra-products { border-left: 3px solid #7541a6; }
 #location-details { font-size: .75rem; }
-.map-section { position: relative; min-height: 0; min-width: 0; overflow: hidden; grid-row: 2; }
+.map-section { container: station-map / size; position: relative; min-height: 0; min-width: 0; overflow: hidden; grid-row: 2; }
 #full_map { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
 .map-messages { position: absolute; z-index: 2; top: 8px; left: 8px; right: 8px; pointer-events: none; }
 .map-messages p { background: white; margin: 0 0 6px; padding: 10px; border-radius: 6px; }
 .map-legend { position: absolute; left: 12px; bottom: 28px; z-index: 3; max-width: min(350px, calc(100% - 84px)); border-radius: 8px; background: #fffffff0; padding: 6px 10px; font-size: .75rem; box-shadow: 0 1px 4px #172d3b25; }
 .map-legend summary { list-style: none; min-height: 44px; display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.legend-labels { display: flex; gap: 5px; align-items: center; }
+@container station-map (max-height: 250px) {
+  .map-legend:not([open]) { padding: 0; }
+  .map-legend:not([open]) summary { width: 44px; justify-content: center; font-size: 1.1rem; }
+  .map-legend:not([open]) .legend-labels { display: none; }
+}
 .map-legend[open] { max-height: calc(100% - 72px); overflow: auto; background: white; }
 .map-legend p { margin: 8px 0; }
 .data-source-guide dt { font-weight: 700; margin-top: 10px; }
@@ -139,7 +145,8 @@ th, td { padding: 7px; border-bottom: 1px solid var(--border); }
   .explorer-toolbar > button { font-size: .8rem; padding: 6px 9px; }
   .search-field { min-width: 0; } #station-search { font-size: .9rem; padding: 8px; }
   .has-station { grid-template: 60px minmax(0, 1fr) minmax(0, 46%) / minmax(0,1fr) !important; }
-  .has-station.panel-expanded { grid-template-rows: 60px minmax(0, .28fr) minmax(0, .72fr) !important; }
+  /* Keep the 28:72 ratio while filling the panel when the map minimum binds. */
+  .has-station.panel-expanded { grid-template-rows: 60px minmax(180px, 7fr) minmax(0, 18fr) !important; }
   #station-panel { grid-row: 3; grid-column: 1; border-radius: 16px 16px 0 0; border-top: 1px solid var(--border); }
   #expand-station { display: block; } .panel-heading { padding: 10px 14px 5px; } h1 { font-size: 1.1rem; }
   .station-body { padding: 0 14px 12px; } .station-tabs button { padding: 7px 3px; }
@@ -173,7 +180,7 @@ th, td { padding: 7px; border-bottom: 1px solid var(--border); }
 .map-location-control { display: flex; flex-direction: column; align-items: flex-end; margin: 10px; max-width: min(230px, calc(100vw - 80px)); font: 14px/1.4 system-ui, sans-serif; }
 .map-location-control button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 2px; color: #666; box-shadow: 0 1px 5px #172d3b40; }
 .map-location-control button:disabled { cursor: wait; opacity: .75; }
-.map-location-status { margin: 4px 0 0; padding: 8px; border-radius: 6px; background: white; color: #172d3b; box-shadow: 0 1px 5px #172d3b40; }
+.map-location-status { position: absolute; z-index: 4; top: 58px; left: 64px; right: 64px; max-height: calc(100% - 66px); overflow: auto; overflow-wrap: anywhere; margin: 0; padding: 8px; border-radius: 6px; background: white; color: #172d3b; font: 14px/1.4 system-ui, sans-serif; box-shadow: 0 1px 5px #172d3b40; }
 
 .map-pin.selected-pin { width: 32px; height: 32px; box-shadow: 0 0 0 3px #ffffffb0, 0 2px 6px #172d3b50; }
 .map-pin.country-pin { width: 30px; height: 39px; min-height: 39px; border: 0; border-radius: 0; background: transparent; box-shadow: none; filter: drop-shadow(0 1px 2px #172d3b60); }

@@ -118,3 +118,15 @@ if (process.env.LIVE_REQUIRE_RADIAL === '1') {
     });
   }
 }
+
+// Opt in only after deploying the native controls to the selected app.
+if (process.env.LIVE_REQUIRE_MAP_CONTROLS === '1') {
+  const verifyNativeMapControls = require('./native-map-controls.cjs');
+  for (const [name, url] of Object.entries(targets)) {
+    if (process.env.LIVE_CONTROLS_TARGET && process.env.LIVE_CONTROLS_TARGET !== name) continue;
+    test(`${name}: native map controls work on desktop and short expanded phones`, async ({browser}, info) => {
+      test.setTimeout(180000);
+      await verifyNativeMapControls(browser, url, info);
+    });
+  }
+}
