@@ -1,0 +1,33 @@
+{
+  "es": {
+    "messages": {
+      "Global calculated tides — TICON-4": "Mareas calculadas globales — TICON-4",
+      "Calculated tides": "Mareas calculadas",
+      "Calculated tides · no live sensor": "Mareas calculadas · sin sensor en directo",
+      "Calculated": "Calculado",
+      "Calculated tide prediction": "Predicción de marea calculada",
+      "Calculated astronomical tides relative to the source record mean, not chart datum or observed water levels. Negative values mean below that mean. Weather and surge are not included.": "Mareas astronómicas calculadas respecto a la media del registro de origen, no al cero hidrográfico ni a niveles observados. Los valores negativos están por debajo de esa media. No incluyen el tiempo meteorológico ni las marejadas.",
+      "Calculated tides from": "Mareas calculadas a partir de",
+      "Filtered and reformatted; predictions calculated by Stranger Tides.": "Datos filtrados y reformateados; predicciones calculadas por Stranger Tides.",
+      "View TICON-4 source data": "Ver los datos de origen TICON-4",
+      "Calculating TICON-4 tides…": "Calculando las mareas TICON-4…",
+      "Calculated tide predictions loaded. No live measurements are supplied.": "Predicciones de marea calculadas cargadas. No se ofrecen mediciones en directo.",
+      "relative to source record mean · Calculated": "respecto a la media del registro de origen · Calculado",
+      "Calculated for {0} · No live observation": "Calculado para {0} · Sin observación en directo",
+      "Source observations: {0} to {1} · {2} years · {3}": "Observaciones de origen: {0} a {1} · {2} años · {3}",
+      "Future calculated tides": "Mareas futuras calculadas",
+      "Calculating fixed-date TICON-4 tides…": "Calculando mareas TICON-4 para las fechas elegidas…",
+      "Calculated hourly (up to 365 days)": "Calculadas por hora (hasta 365 días)",
+      "TICON-4 calculates astronomical tides, not historical observations. Choose up to 31 days at fifteen-minute resolution or 365 days hourly. Heights are relative to the source record mean; no chart-datum conversion is available.": "TICON-4 calcula mareas astronómicas, no observaciones históricas. Elija hasta 31 días cada quince minutos o 365 días por hora. Las alturas se refieren a la media del registro de origen; no se ofrece conversión al cero hidrográfico.",
+      "The TICON-4 preview is not enabled on this app.": "La vista previa de TICON-4 no está habilitada en esta aplicación.",
+      "The TICON-4 prediction engine is unavailable.": "El motor de predicción TICON-4 no está disponible.",
+      "Choose a supported TICON-4 prediction period.": "Elija un período de predicción TICON-4 compatible.",
+      "Use TICON-4 fifteen-minute predictions for 31 days or hourly for 365 days.": "Use predicciones TICON-4 cada quince minutos durante 31 días o por hora durante 365 días.",
+      "TICON-4 calculations are busy. Please retry.": "El cálculo TICON-4 está ocupado. Inténtelo de nuevo.",
+      "TICON-4 calculation timed out. Please retry.": "El cálculo TICON-4 agotó el tiempo de espera. Inténtelo de nuevo.",
+      "TICON-4 supplies calculated tides, not live measurements or extra sensors.": "TICON-4 ofrece mareas calculadas, no mediciones en directo ni sensores adicionales.",
+      "TICON-4 snapshot · Calculated tides, not an active gauge inventory": "Archivo TICON-4 · Mareas calculadas, no un inventario de estaciones activas",
+      "{0} · Times: {1}": "{0} · Horas: {1}"
+    }
+  }
+}

@@ -9,10 +9,11 @@
     return node;
   };
   window.StationSpread = {
-    create({map, host, label, extras, select}) {
+    create({map, host, label, extras, select, redraw}) {
       let root, restoreFocus, openingScroll;
       const bridge = new google.maps.OverlayView();
       bridge.onAdd = bridge.draw = bridge.onRemove = () => {};
+      bridge.draw = () => redraw?.();
       bridge.setMap(map);
       function close(returnFocus) {
         const current = root;
@@ -78,8 +79,8 @@
         let page = 0;
         function render() {
           if (root !== current) return;
-          const query = search.value.trim().toLocaleLowerCase();
-          const matches = nearby.filter(s => `${label(s)} ${s.station_id}`.toLocaleLowerCase().includes(query));
+          const query = window.StationSearch.terms(search.value);
+          const matches = nearby.filter(s => window.StationSearch.matches(s, query));
           const width = area.clientWidth, height = area.clientHeight;
           const buttonWidth = Math.min(136, Math.max(72, (width - 30) / 3));
           const radius = Math.max(0, Math.min(144, (height - 46) / 2, (width - buttonWidth - 20) / 2));
@@ -121,7 +122,7 @@
         area.addEventListener('click', event => {if (event.target === area) close(true);});
         render(); area.querySelector('button')?.focus({preventScroll: true});
       }
-      return {open, close};
+      return {open, close, projection: () => bridge.getProjection()};
     }
   };
 })();

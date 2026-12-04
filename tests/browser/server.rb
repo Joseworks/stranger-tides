@@ -12,6 +12,21 @@ WebMock.enable!
 WebMock.disable_net_connect!(allow_localhost: true)
 ENV['STRANGER_TIDES_EMBED_MAPS_API_KEY'] = 'offline-browser-fixture'
 ENV['STRANGER_TIDES_CANADA_ENABLED'] = '1'
+ENV['STRANGER_TIDES_TICON_ENABLED'] = '1'
+# Published metadata and synthetic renderer values.
+# Scientific accuracy is tested separately with the real worker.
+Ticon::Catalog.class_eval do
+  define_method(:initialize) do |path: Rails.root.join('spec/fixtures/files/ticon_catalog.json.gz')|
+    @path = path
+  end
+end
+Ticon::Prediction.class_eval do
+  # Renderer-only fixture: never used by deployed Rails or scientific acceptance.
+  define_method(:run) do |input|
+    count = ((input[:last] - input[:first]) / input[:interval]) + 1
+    Array.new(count) { |i| Math.sin(i * input[:interval] * Math::PI / 21_600) }
+  end
+end
 # Only this offline server replaces rate cooldowns; all external traffic is already blocked.
 offline_chs_budget = Object.new
 offline_chs_budget.define_singleton_method(:synchronize) { |&block| block.call }

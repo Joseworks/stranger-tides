@@ -16,4 +16,13 @@ async function reveal(page, locator) {
   const details=await locator.locator('xpath=ancestor::details'+(summary?'[position()>1]':'')).all();
   for(const item of details){if(await item.getAttribute('open')===null)await item.locator(':scope > summary').click();}
 }
-module.exports={reveal};
+async function attributionVisible(page, id) {
+  const {expect}=require('@playwright/test'), credit=page.locator('#'+id), about=page.locator('#site-notice');
+  await expect(credit).not.toHaveAttribute('hidden','');
+  const compact=await credit.evaluate(node=>!!node.closest('#site-notice'));
+  const opened=compact&&!await about.isVisible();
+  if(opened)await page.locator('#open-site-notice').click();
+  await expect(credit).toBeVisible();
+  if(opened)await about.locator('form button').click();
+}
+module.exports={reveal,attributionVisible};

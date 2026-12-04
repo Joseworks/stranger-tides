@@ -121,3 +121,21 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  ticon:
+    name: TICON-4 scientific validation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: 'python -m pip install --only-binary=:all: -r requirements.txt'
+      - name: Validate source integrity and independent prediction curves offline
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: python -m unittest discover -s script/ticon

@@ -428,7 +428,18 @@
       "To the fullest extent permitted by applicable law, JoseWorks Technologies LLC provides this website and its data displays as is and as available, without warranties of accuracy, completeness, fitness for a particular purpose or uninterrupted availability, and disclaims liability for loss, damage, injury or expense arising from use of or reliance on this website.": "En la máxima medida permitida por la legislación aplicable, JoseWorks Technologies LLC proporciona este sitio web y sus visualizaciones de datos tal como están y según estén disponibles, sin garantías de exactitud, integridad, idoneidad para un fin determinado o disponibilidad ininterrumpida, y excluye su responsabilidad por pérdidas, daños, lesiones o gastos derivados del uso de este sitio web o de la confianza depositada en él.",
       "Nothing in this notice excludes rights or liability that cannot legally be excluded.": "Nada de lo dispuesto en este aviso excluye derechos o responsabilidades que no puedan excluirse legalmente.",
       "Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.": "Los proveedores de datos conservan sus derechos y las condiciones de licencia aplicables. La inclusión de sus datos no implica que respalden Stranger Tides.",
-      "Close": "Cerrar"
+      "Close": "Cerrar",
+      "Free, noncommercial · Not for navigation. ⓘ": "Gratis, no comercial · No usar para navegar. ⓘ",
+      "Map legend and data sources": "Leyenda del mapa y fuentes de datos",
+      "TICON-4 tides": "Mareas TICON-4",
+      "United States": "Estados Unidos",
+      "United Kingdom": "Reino Unido",
+      "Canada": "Canadá",
+      "Gauge observations, official tide predictions and other products where available. Orange and purple show station capabilities, not data quality.": "Observaciones de mareógrafos, predicciones oficiales de mareas y otros productos cuando están disponibles. El naranja y el morado indican las capacidades de la estación, no la calidad de los datos.",
+      "Union flag pins: measured water levels from UK tide gauges. Tide predictions are not supplied by this service.": "Pines con la bandera británica: niveles del agua medidos por mareógrafos del Reino Unido. Este servicio no ofrece predicciones de mareas.",
+      "Maple-leaf pins: Canadian observations, predictions and model forecasts where available. These are different products.": "Pines con la hoja de arce: observaciones, predicciones y pronósticos de modelos canadienses cuando están disponibles. Son productos distintos.",
+      "Teal diamonds: astronomical tides calculated from historical gauge harmonics. No live sensor, weather or storm surge. Heights are relative to the source record mean, not chart datum.": "Rombos turquesa: mareas astronómicas calculadas a partir de armónicos históricos de mareógrafos. Sin sensor en vivo, meteorología ni marejada ciclónica. Las alturas son relativas a la media del registro original, no al datum de la carta.",
+      "Check the station source, timestamp and height reference. Nearby records can describe the same physical gauge; their heights may use different references.": "Compruebe la fuente, la hora y la referencia de altura de la estación. Los registros cercanos pueden corresponder al mismo mareógrafo físico; sus alturas pueden usar referencias distintas."
     }
   }
 }

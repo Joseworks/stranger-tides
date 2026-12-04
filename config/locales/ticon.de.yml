@@ -1,0 +1,33 @@
+{
+  "de": {
+    "messages": {
+      "Global calculated tides — TICON-4": "Weltweite berechnete Gezeiten — TICON-4",
+      "Calculated tides": "Berechnete Gezeiten",
+      "Calculated tides · no live sensor": "Berechnete Gezeiten · kein Live-Sensor",
+      "Calculated": "Berechnet",
+      "Calculated tide prediction": "Berechnete Gezeitenvorhersage",
+      "Calculated astronomical tides relative to the source record mean, not chart datum or observed water levels. Negative values mean below that mean. Weather and surge are not included.": "Berechnete astronomische Gezeiten relativ zum Mittelwert der Quelldaten, nicht zum Seekartennull oder zu beobachteten Wasserständen. Negative Werte liegen unter diesem Mittelwert. Wetter und Sturmfluten sind nicht enthalten.",
+      "Calculated tides from": "Berechnete Gezeiten aus",
+      "Filtered and reformatted; predictions calculated by Stranger Tides.": "Gefiltert und neu formatiert; Vorhersagen von Stranger Tides berechnet.",
+      "View TICON-4 source data": "TICON-4-Quelldaten ansehen",
+      "Calculating TICON-4 tides…": "TICON-4-Gezeiten werden berechnet…",
+      "Calculated tide predictions loaded. No live measurements are supplied.": "Berechnete Gezeitenvorhersagen geladen. Es werden keine Live-Messwerte geliefert.",
+      "relative to source record mean · Calculated": "relativ zum Mittelwert der Quelldaten · Berechnet",
+      "Calculated for {0} · No live observation": "Berechnet für {0} · Keine Live-Beobachtung",
+      "Source observations: {0} to {1} · {2} years · {3}": "Quellbeobachtungen: {0} bis {1} · {2} Jahre · {3}",
+      "Future calculated tides": "Berechnete zukünftige Gezeiten",
+      "Calculating fixed-date TICON-4 tides…": "TICON-4-Gezeiten für die gewählten Daten werden berechnet…",
+      "Calculated hourly (up to 365 days)": "Stündlich berechnet (bis zu 365 Tage)",
+      "TICON-4 calculates astronomical tides, not historical observations. Choose up to 31 days at fifteen-minute resolution or 365 days hourly. Heights are relative to the source record mean; no chart-datum conversion is available.": "TICON-4 berechnet astronomische Gezeiten, keine historischen Beobachtungen. Wählen Sie bis zu 31 Tage in 15-Minuten-Schritten oder 365 Tage stündlich. Höhen beziehen sich auf den Mittelwert der Quelldaten; eine Umrechnung auf Seekartennull ist nicht verfügbar.",
+      "The TICON-4 preview is not enabled on this app.": "Die TICON-4-Vorschau ist in dieser App nicht aktiviert.",
+      "The TICON-4 prediction engine is unavailable.": "Die TICON-4-Vorhersageberechnung ist nicht verfügbar.",
+      "Choose a supported TICON-4 prediction period.": "Wählen Sie einen unterstützten TICON-4-Vorhersagezeitraum.",
+      "Use TICON-4 fifteen-minute predictions for 31 days or hourly for 365 days.": "Nutzen Sie TICON-4-Vorhersagen für 31 Tage in 15-Minuten-Schritten oder für 365 Tage stündlich.",
+      "TICON-4 calculations are busy. Please retry.": "Die TICON-4-Berechnung ist ausgelastet. Bitte erneut versuchen.",
+      "TICON-4 calculation timed out. Please retry.": "Die TICON-4-Berechnung hat das Zeitlimit überschritten. Bitte erneut versuchen.",
+      "TICON-4 supplies calculated tides, not live measurements or extra sensors.": "TICON-4 liefert berechnete Gezeiten, keine Live-Messungen oder zusätzlichen Sensoren.",
+      "TICON-4 snapshot · Calculated tides, not an active gauge inventory": "TICON-4-Datensatz · Berechnete Gezeiten, kein Verzeichnis aktiver Pegel",
+      "{0} · Times: {1}": "{0} · Zeiten: {1}"
+    }
+  }
+}

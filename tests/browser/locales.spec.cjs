@@ -67,7 +67,11 @@ test('German labels fit a narrow phone without hiding footer or language control
  await expect(page.locator('#language-select')).toBeInViewport();await expect(page.getByRole('contentinfo')).toBeInViewport();
  const control=await page.locator('.language-control').boundingBox();
  const brand=await page.locator('.brand').boundingBox();
- expect(control.x+control.width).toBe(306);expect(control.y).toBe(10);
+ const header=await page.locator('#header').boundingBox();
+ expect(control.x+control.width).toBe(306);
+ expect(Number(control.height.toFixed(3))).toBeGreaterThanOrEqual(44);
+ expect(control.y).toBeCloseTo(header.y+(header.height-control.height)/2,1);
+ expect(control.y+control.height).toBeLessThanOrEqual(header.y+header.height);
  expect(brand.x+brand.width).toBeLessThan(control.x);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.locator('#station-search').fill('9414290');await page.locator('#station-results button[data-station-id="9414290"]').click();

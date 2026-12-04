@@ -87,13 +87,13 @@
   function planning(active) {
     const {report, selected, unit} = state, parent = byId('planning-charts');
     const future = report.future_predictions || [], differences = report.differences || [];
-    label(parent, 'planning-intro', node('h2', tr('Tide planning & observed difference')),
+    label(parent, 'planning-intro', node('h2', report.prediction_only ? tr('Future calculated tides') : tr('Tide planning & observed difference')),
       node('p', report.future_hours ? tr`Planning horizon: next ${report.future_hours / 24} days. Tide predictions describe astronomical tides; weather can change observed levels.` : tr('Choose a planning period to view future tide predictions.'), 'muted'));
     const subordinate = selected.prediction_type === 'S';
     draw(parent, 'future-tides', tr('Future tide predictions'), `${unit()}, ${report.datum}`, [{
       name: subordinate ? tr('Predicted high/low events') : tr('Astronomical tide prediction'),
       type: subordinate ? 'scatter' : 'line', data: future.map(p => [p.timestamp, p.value])
-    }], active, tr`NOAA CO-OPS · Times: ${state.zone()}`);
+    }], active, report.source_name ? tr`${report.source_name} · Times: ${state.zone()}` : tr`NOAA CO-OPS · Times: ${state.zone()}`);
     const events = (report.events || []).filter(p => ['H', 'L'].includes(p.type) && Date.parse(p.time) >= Date.now());
     if (events.length) {
       const list = node('ul', '');
@@ -104,6 +104,7 @@
       details.querySelector('summary').textContent = tr`High/low tide calendar (${events.length} events)`;
       details.querySelector('ul')?.remove(); details.append(list);
     } else byId('planning-events')?.remove();
+    byId('departure-note')?.removeAttribute('hidden');
     const valid = differences.filter(p => p.value !== null), latest = valid.at(-1);
     label(parent, 'departure-note', node('p', latest ?
       tr`Observed minus predicted: ${latest.value >= 0 ? '+' : ''}${window.AppI18n.number(latest.value, 2)} ${unit()} at ${state.date(latest.time)}. Only matching timestamps are compared.` :
@@ -235,6 +236,12 @@
     },
     update(value) {
       if (value.selected.provider === 'chs') {window.CanadianProducts.update(value); return;}
+      if (value.selected.provider === 'ticon') {
+        state = value; const active = new Set(); planning(active);
+        byId('departure-note').hidden = true;
+        charts.forEach((chart, id) => {if (!active.has(id)) {chart.destroy(); byId(`${id}-block`)?.remove(); charts.delete(id);}});
+        return;
+      }
       if (value.selected.provider === 'environment_agency') return;
       state = value;
       const id = encodeURIComponent(state.selected.station_id), units = state.report.units, hours = state.report.hours, revision = state.revision;

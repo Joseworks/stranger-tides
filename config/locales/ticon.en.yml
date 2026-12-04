@@ -1,0 +1,33 @@
+{
+  "en": {
+    "messages": {
+      "Global calculated tides — TICON-4": "Global calculated tides — TICON-4",
+      "Calculated tides": "Calculated tides",
+      "Calculated tides · no live sensor": "Calculated tides · no live sensor",
+      "Calculated": "Calculated",
+      "Calculated tide prediction": "Calculated tide prediction",
+      "Calculated astronomical tides relative to the source record mean, not chart datum or observed water levels. Negative values mean below that mean. Weather and surge are not included.": "Calculated astronomical tides relative to the source record mean, not chart datum or observed water levels. Negative values mean below that mean. Weather and surge are not included.",
+      "Calculated tides from": "Calculated tides from",
+      "Filtered and reformatted; predictions calculated by Stranger Tides.": "Filtered and reformatted; predictions calculated by Stranger Tides.",
+      "View TICON-4 source data": "View TICON-4 source data",
+      "Calculating TICON-4 tides…": "Calculating TICON-4 tides…",
+      "Calculated tide predictions loaded. No live measurements are supplied.": "Calculated tide predictions loaded. No live measurements are supplied.",
+      "relative to source record mean · Calculated": "relative to source record mean · Calculated",
+      "Calculated for {0} · No live observation": "Calculated for {0} · No live observation",
+      "Source observations: {0} to {1} · {2} years · {3}": "Source observations: {0} to {1} · {2} years · {3}",
+      "Future calculated tides": "Future calculated tides",
+      "Calculating fixed-date TICON-4 tides…": "Calculating fixed-date TICON-4 tides…",
+      "Calculated hourly (up to 365 days)": "Calculated hourly (up to 365 days)",
+      "TICON-4 calculates astronomical tides, not historical observations. Choose up to 31 days at fifteen-minute resolution or 365 days hourly. Heights are relative to the source record mean; no chart-datum conversion is available.": "TICON-4 calculates astronomical tides, not historical observations. Choose up to 31 days at fifteen-minute resolution or 365 days hourly. Heights are relative to the source record mean; no chart-datum conversion is available.",
+      "The TICON-4 preview is not enabled on this app.": "The TICON-4 preview is not enabled on this app.",
+      "The TICON-4 prediction engine is unavailable.": "The TICON-4 prediction engine is unavailable.",
+      "Choose a supported TICON-4 prediction period.": "Choose a supported TICON-4 prediction period.",
+      "Use TICON-4 fifteen-minute predictions for 31 days or hourly for 365 days.": "Use TICON-4 fifteen-minute predictions for 31 days or hourly for 365 days.",
+      "TICON-4 calculations are busy. Please retry.": "TICON-4 calculations are busy. Please retry.",
+      "TICON-4 calculation timed out. Please retry.": "TICON-4 calculation timed out. Please retry.",
+      "TICON-4 supplies calculated tides, not live measurements or extra sensors.": "TICON-4 supplies calculated tides, not live measurements or extra sensors.",
+      "TICON-4 snapshot · Calculated tides, not an active gauge inventory": "TICON-4 snapshot · Calculated tides, not an active gauge inventory",
+      "{0} · Times: {1}": "{0} · Times: {1}"
+    }
+  }
+}

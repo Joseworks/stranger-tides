@@ -1,3 +1,4 @@
+const {attributionVisible}=require('./navigation.cjs');
 const {test,expect}=require('@playwright/test');
 const path=require('node:path');
 const fs=require('node:fs/promises');
@@ -6,6 +7,14 @@ test.beforeEach(async({page})=>{
  await page.route('https://maps.googleapis.com/**',r=>r.fulfill({path:path.join(__dirname,'maps-fixture.js'),contentType:'application/javascript'}));
 });
 test.afterEach(async({page})=>expect(page.testErrors).toEqual([]));
+test('Canadian search matches accent-free pasted station names and province codes',async({page})=>{
+ await page.goto('/?network=canada');
+ await page.locator('#chs-notice').getByRole('button',{name:'Close',exact:true}).click();
+ await page.locator('#station-search').fill('Montreal Jetee #1, QC');
+ await expect(page.locator('#station-results button[data-station-id="chs-15520"]')).toBeVisible();
+ await page.locator('#station-search').fill('Montreal, BC');
+ await expect(page.locator('#result-count')).toHaveText('0 matching locations');
+});
 const closeNotice=async page=>{
  await expect(page.locator('#chs-notice')).toBeVisible();
  await expect(page.locator('#chs-notice')).toContainText('does not constitute an endorsement');
@@ -26,7 +35,7 @@ for(const advanced of [false,true])test(`Canadian ${advanced?'advanced':'legacy'
  await expect(page.locator('#canadian-future-tides .highcharts-container')).toBeVisible();
  await page.locator('#toggle-filters').click();await page.locator('#station-network').selectOption('noaa');
  await expect(page.locator('#station-results button[data-station-id="9414290"]')).toHaveCount(1);
- await expect(page.locator('#chs-attribution')).toBeVisible();
+ await attributionVisible(page,'chs-attribution');
  await page.locator('#station-search').fill('9414290');await page.locator('#station-results button[data-station-id="9414290"]').click();
  await expect(page.locator('#station-heading')).toHaveText('San Francisco, CA');
  await expect(page.locator('#chs-attribution')).toBeHidden();
@@ -79,7 +88,7 @@ test('Canadian first-use attribution waits for an open general disclaimer to clo
  await expect(page.locator('#site-notice')).toBeVisible();release();
  await expect(page.locator('#station-results button[data-station-id="chs-07735"]')).toHaveCount(1);
  await expect(page.locator('#chs-notice')).not.toBeVisible();
- await page.locator('#site-notice').getByRole('button').click();
+ await page.locator('#site-notice').getByRole('button',{name:'Close',exact:true}).click();
  await expect(page.locator('#site-notice')).not.toBeVisible();await closeNotice(page);
  await page.locator('#open-site-notice').click();await page.keyboard.press('Escape');
  await expect(page.locator('dialog[open]')).toHaveCount(0);
@@ -90,12 +99,12 @@ test('Canadian licence notice and footer fit a narrow French phone',async({page}
  const box=await dialog.boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(568);
  await dialog.locator('button').click();
  await expect(page.locator('#noncommercial-notice')).toContainText('gratuite et non commerciale');
- await expect(page.locator('#chs-attribution')).toBeInViewport();
+ await attributionVisible(page,'chs-attribution');
  await page.locator('#toggle-list').click();
  await page.locator('#station-search').fill('07735');await page.locator('#station-results button[data-station-id="chs-07735"]').click();
  await page.locator('#expand-station').click();
  const panel=await page.locator('#station-panel').boundingBox();expect(panel.y+panel.height).toBeLessThanOrEqual(568);
- await page.locator('#open-chs-notice').click();await expect(dialog).toBeVisible();await dialog.locator('button').click();
+ await page.locator('#open-site-notice').click();await page.locator('#open-chs-notice').click();await expect(dialog).toBeVisible();await expect(page.locator('#site-notice')).not.toBeVisible();await dialog.locator('button').click();await expect(page.locator('#open-site-notice')).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('canada-french-phone.png')});
 });

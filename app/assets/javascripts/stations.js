@@ -7,7 +7,8 @@
   const weatherCharts = new Map();
   let locationPosition, locationIntent = 0;
   let lastLayer = 'waterlevels';
-  let measurementLimit = 1000, lastFetchAttempt = 0;
+  let measurementLimit = 1000, lastFetchAttempt = 0, explicitLayer = false;
+  let markerFrame = 0, markerReset = false;
   const REFRESH_INTERVAL = 6 * 60000;
   const extras = station => (station.additional_products || []).length > 0;
   const specializedProducts = ['conductivity', 'salinity', 'specific_gravity', 'visibility', 'air_gap'];
@@ -26,8 +27,9 @@
     byId('display-zone').value === 'utc' ? 'UTC' : Intl.DateTimeFormat().resolvedOptions().timeZone;
   const date = (value, timeZone = zone()) => new Intl.DateTimeFormat(window.AppI18n.locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(value));
   const isUk = station => station?.provider === 'environment_agency';
+  const isTicon = station => station?.provider === 'ticon';
   const isCanada = station => station?.provider === 'chs';
-  const quality = value => ({ p: tr('Preliminary'), v: tr('Verified'), good: tr('Source QC passed'), unreviewed: tr('Not evaluated'), suspect: tr('Suspect value suppressed') }[value] || tr('Quality not provided'));
+  const quality = value => ({ calculated: tr('Calculated'), p: tr('Preliminary'), v: tr('Verified'), good: tr('Source QC passed'), unreviewed: tr('Not evaluated'), suspect: tr('Suspect value suppressed') }[value] || tr('Quality not provided'));
   const unit = () => (report?.units || byId('height-units').value) === 'metric' ? 'm' : 'ft';
   function element(tag, value, className) {
     const node = document.createElement(tag); node.textContent = tr(value);
@@ -62,18 +64,18 @@
       future_hours: byId('future-hours').value, units: byId('height-units').value, zone: byId('display-zone').value,
       network: byId('station-network').value === 'noaa' ? null : byId('station-network').value,
       product: byId('station-product').value === 'specialized' ? null : byId('station-product').value,
-      layer: byId('station-layer').value === 'waterlevels' ? null : byId('station-layer').value })) {
+      layer: !explicitLayer && byId('station-layer').value === 'waterlevels' && byId('station-network').value !== 'all' ? null : byId('station-layer').value })) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
     window.history.replaceState(null, '', url);
   }
   function renderResults() {
-    const search = byId('station-search').value.trim().toLocaleLowerCase();
+    const search = window.StationSearch.terms(byId('station-search').value);
     const layer = byId('station-layer').value;
     if (layer !== 'additional') lastLayer = layer;
     byId('extra-products-toggle').setAttribute('aria-pressed', String(layer === 'additional'));
     filtered = stations.filter(s => (layer === 'all' || (layer === 'additional' ? highlighted(s) : capabilities(s).includes(layer))) &&
-      `${s.station_name} ${s.station_id} ${s.state || ''}`.toLocaleLowerCase().includes(search));
+      window.StationSearch.matches(s, search));
     text('result-count', tr`${filtered.length} matching locations`);
     text('highlight-legend', tr`Purple pin = ${highlightedLabel().toLocaleLowerCase()}.`);
     text('legend-product', byId('station-product').value === 'specialized' ? tr('Stations with Extra Sensors') : highlightedLabel());
@@ -81,7 +83,7 @@
     byId('station-results').replaceChildren(...filtered.slice(0, visibleCount).map(s => {
       const item = document.createElement('li'); const button = element('button', `${stationLabel(s)} ${s.station_id}`);
       button.type = 'button'; button.classList.toggle('extra-products', highlighted(s)); button.dataset.stationId = s.station_id;
-      button.append(element('small', `${s.state || ''} · ${capabilities(s).includes('waterlevels') ? tr('Water-level observations') : tr('Prediction / weather location')}`));
+      button.append(element('small', `${s.state || ''} · ${capabilities(s).includes('waterlevels') ? tr('Water-level observations') : isTicon(s) ? tr('Calculated tides · no live sensor') : tr('Prediction / weather location')}`));
       if (extras(s)) button.append(element('small', `Additional: ${s.additional_products.map(p => p.replaceAll('_', ' ')).join(', ')}`, 'extra-label'));
       button.addEventListener('click', () => selectStation(s)); item.append(button); return item;
     }));
@@ -90,9 +92,37 @@
   }
   function renderMarkers(force = false) {
     if (!map) return;
-    if (force) spread?.close();
+    markerReset ||= force;
+    if (markerFrame) return;
+    markerFrame = requestAnimationFrame(() => {
+      markerFrame = 0;
+      if (markerReset) spread?.close();
+      markerReset = false;
+      drawMarkers();
+    });
+  }
+  function drawMarkers() {
     const bounds = map.getBounds?.();
-    const visible = filtered.filter(s => !bounds || bounds.contains({lat: Number(s.latitude), lng: Number(s.longitude)}));
+    const projection = spread?.projection(), origin = projection?.fromLatLngToContainerPixel({lat: 0, lng: 0});
+    if (!bounds || !origin) return;
+    let visible = filtered.filter(s => bounds.contains({lat: Number(s.latitude), lng: Number(s.longitude)}));
+    if (visible.length > 200) {
+      // Retain real pins at their real locations; hidden overlaps remain in the radial picker.
+      const cells = new Set(), world = projection.getWorldWidth();
+      if (!Number.isFinite(world) || world <= 0) return;
+      visible = visible.filter(station => {
+        const point = projection.fromLatLngToContainerPixel({lat: Number(station.latitude), lng: Number(station.longitude)});
+        if (!point) return false;
+        const x = ((point.x - origin.x + world / 2) % world + world) % world;
+        const y = point.y - origin.y + world / 2;
+        const key = `${Math.floor(x / 16)}:${Math.floor(y / 16)}:${markerUrl(station)}`;
+        if (cells.has(key)) return false;
+        cells.add(key); return true;
+      });
+      if (selected && bounds.contains({lat: Number(selected.latitude), lng: Number(selected.longitude)}) &&
+          filtered.some(station => station.station_id === selected.station_id) &&
+          !visible.some(station => station.station_id === selected.station_id)) visible.push(selected);
+    }
     const ids = new Set(visible.map(s => s.station_id));
     markers.forEach((marker, id) => {
       if (!ids.has(id)) {if (marker.setMap) marker.setMap(null); else marker.map = null; markers.delete(id);}
@@ -108,6 +138,7 @@
       if (advanced) {
         const content = element('button', '●', `map-pin individual-pin${hasExtras ? ' extra-pin' : ''}`);
         content.type = 'button'; content.setAttribute('aria-label', title);
+        if (isTicon(station)) {content.classList.add('ticon-pin'); content.textContent = '≈';}
         if (isUk(station) || isCanada(station)) {
           content.classList.add('country-pin');
           const flag = document.createElement('img'); flag.src = markerUrl(station); flag.alt = '';
@@ -127,6 +158,7 @@
   }
   function markerUrl(station) {
     const data = byId('full_map').dataset;
+    if (isTicon(station)) return data.ticonMarkerIcon;
     if (isCanada(station)) return highlighted(station) ? data.caExtraMarkerIcon : data.caMarkerIcon;
     return isUk(station) ? (highlighted(station) ? data.ukExtraMarkerIcon : data.ukMarkerIcon) :
       highlighted(station) ? data.extraMarkerIcon : data.markerIcon;
@@ -178,8 +210,9 @@
       map.controls[google.maps.ControlPosition.RIGHT_BOTTOM].push(locationControl);
       infoWindow = new google.maps.InfoWindow({disableAutoPan: true});
       spread = window.StationSpread.create({map, host: byId('full_map'), label: stationLabel, extras: highlighted,
-        select: station => selectStation(station, {preserveViewport: true})});
+        select: station => selectStation(station, {preserveViewport: true}), redraw: () => renderMarkers()});
       if (byId('station-network').value === 'canada' && !selected) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
+      if (byId('station-network').value === 'ticon' && !selected) {map.setCenter({lat:20,lng:0});map.setZoom(2);}
       if (byId('station-network').value === 'uk' && !selected) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
       positionSelectedStation();
       if (locationPosition) {map.setCenter(locationPosition); map.setZoom(8);}
@@ -202,10 +235,11 @@
     savedFocus = document.activeElement; selected = station; report = null; window.StationPhotos.reset(station); window.StationExtras.reset(); window.StationHistory.reset(); updateStationZone();
     byId('station-panel').hidden = false; text('station-heading', stationLabel(station));
     configureProvider(station);
-    text('station-code', `${isCanada(station) ? 'CHS' : isUk(station) ? 'Environment Agency' : 'NOAA'} ${station.source_code || station.source_id || station.station_id}`); window.StationLayout.selected(station);
-    byId('noaa-station-link').href = (isUk(station) || isCanada(station)) ? station.source_url : `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.station_id)}`;
-    byId('noaa-station-link').textContent = isCanada(station) ? tr('View this station at CHS') : isUk(station) ? tr('View this station at Environment Agency') : tr('View this station at NOAA');
+    text('station-code', `${isTicon(station) ? 'TICON-4' : isCanada(station) ? 'CHS' : isUk(station) ? 'Environment Agency' : 'NOAA'} ${station.source_code || station.source_id || station.station_id}`); window.StationLayout.selected(station);
+    byId('noaa-station-link').href = (isUk(station) || isCanada(station) || isTicon(station)) ? station.source_url : `https://tidesandcurrents.noaa.gov/stationhome.html?id=${encodeURIComponent(station.station_id)}`;
+    byId('noaa-station-link').textContent = isTicon(station) ? tr('View TICON-4 source data') : isCanada(station) ? tr('View this station at CHS') : isUk(station) ? tr('View this station at Environment Agency') : tr('View this station at NOAA');
     positionSelectedStation({preserveViewport});
+    renderMarkers();
     updateSelectedMarkers();
     const heading = byId('station-heading'), bounds = heading.getBoundingClientRect();
     if (bounds.top >= 0 && bounds.bottom <= window.innerHeight) heading.focus({ preventScroll: true });
@@ -248,7 +282,7 @@
     }
     byId('retry-report').hidden = true;
     byId('station-charts').setAttribute('aria-busy', 'true');
-    text('report-status', updating ? tr('Updating station charts…') : isCanada(selected) ? tr('Loading Canadian station data…') : isUk(selected) ? tr('Loading Environment Agency station data…') : tr('Loading NOAA station data…'));
+    text('report-status', updating ? tr('Updating station charts…') : isTicon(selected) ? tr('Calculating TICON-4 tides…') : isCanada(selected) ? tr('Loading Canadian station data…') : isUk(selected) ? tr('Loading Environment Agency station data…') : tr('Loading NOAA station data…'));
     byId('report-status').classList.remove('quiet-status');
     try {
       const params = new URLSearchParams({ hours: byId('history-hours').value, future_hours: byId('future-hours').value, units: byId('height-units').value });
@@ -382,22 +416,26 @@
     const restoreDetailsFocus = document.activeElement === byId('station-details')?.querySelector('summary');
     updateUrl(); const summary = byId('station-summary'), warnings = byId('report-warnings'); summary.replaceChildren(); warnings.replaceChildren();
     const latest = report.latest;
-    text('report-status', report.stale ? tr('No recent observation. Check timestamps before using these data.') : tr('Station data loaded.'));
+    text('report-status', isTicon(selected) ? tr('Calculated tide predictions loaded. No live measurements are supplied.') : report.stale ? tr('No recent observation. Check timestamps before using these data.') : tr('Station data loaded.'));
     if (report.retained_products?.length) warnings.append(element('p', tr('Some products could not be refreshed. Previous data for those products remain displayed; check their timestamps.'), 'muted report-warning'));
     if (report.warnings.length) {
       warnings.append(element('p', report.warnings.map(w => `${tr(w.product.replaceAll('_', ' '))}: ${tr(w.message)}`).join(' '), 'muted report-warning'));
       byId('retry-report').hidden = false;
     }
     const reading = element('p', '', 'latest-reading');
-    if (latest) {
-      reading.append(element('strong', `${window.AppI18n.number(latest.value, 2)} ${unit()}`), document.createTextNode(' '), element('span', tr`above ${report.datum} · ${quality(latest.quality)}`));
+    const currentPoint = report.prediction_only ? report.predicted_now : latest;
+    if (currentPoint) {
+      const latest = currentPoint;
+      reading.append(element('strong', `${window.AppI18n.number(latest.value, 2)} ${unit()}`), document.createTextNode(' '), element('span', isTicon(selected) ? tr('relative to source record mean · Calculated') : tr`above ${report.datum} · ${quality(latest.quality)}`));
     } else reading.textContent = tr('No water-level observation available.');
     const current = byId('water-level-current'); current.replaceChildren(reading);
+    if (isTicon(selected)) current.append(element('p', tr`Calculated for ${date(currentPoint.time)} · No live observation`, 'muted'));
     if (latest) {
       const age = element('p', ''); age.id = 'reading-age'; current.append(age);
       const freshness = element('p', '', 'report-warning'); freshness.id = 'reading-freshness';
       freshness.setAttribute('role', 'status'); warnings.append(freshness); updateFreshness();
     }
+    if (isTicon(selected)) summary.append(element('p', tr`Source observations: ${selected.record_start} to ${selected.record_end} · ${selected.record_years} years · ${selected.record_source}`, 'muted'));
     if (report.datum) summary.append(element('p', tr`Height reference: ${report.datum} · Times: ${zone()}`, 'muted'));
     if (isUk(selected)) summary.append(element('p', report.datum === 'ODN' ? 'Sea-level elevation relative to Ordnance Datum Newlyn (ODN), not height above the seabed or predicted tide. Measurements are 15-minute means; quality is not supplied by this feed.' : 'Sea level relative to the station local datum. Measurements are 15-minute means; quality is not supplied by this feed.', 'datum-explanation'));
     if (isUk(selected) && selected.source_status === 'not supplied') summary.append(element('p', 'The catalog does not supply an operating status for this gauge. Use the observation timestamp to check current availability.', 'muted'));
@@ -424,7 +462,7 @@
     summary.append(details);
     if (restoreDetailsFocus) details.querySelector('summary').focus({preventScroll:true});
     if (!report.stale && !report.warnings.length) byId('report-status').classList.add('quiet-status');
-    const series = [ [tr('Observed water level'), report.observations], [tr('Predicted water level'), report.predictions] ]
+    const series = [ [tr('Observed water level'), report.observations], [isTicon(selected) ? tr('Calculated tide prediction') : tr('Predicted water level'), report.predictions] ]
       .filter(([, values]) => values.some(point => point.value !== null))
       .map(([name, values]) => ({ name: name === tr('Predicted water level') && selected.prediction_type === 'S' ? tr('Predicted high/low events') : name,
         type: name === tr('Predicted water level') && selected.prediction_type === 'S' ? 'scatter' : 'line',
@@ -454,6 +492,7 @@
     generation++; pending?.abort(); spread?.close(); selected = null; report = null; window.StationPhotos.reset(); clearChart(); window.StationExtras.reset(); window.StationHistory.reset(); infoWindow?.close();
     byId('station-panel').hidden = true; updateAttribution(); updateUrl();
     window.StationLayout.closed();
+    renderMarkers();
     updateSelectedMarkers();
     if (savedFocus?.isConnected) {
       if (savedFocus.closest('#station-list')) window.StationLayout.openDrawer('list');
@@ -500,6 +539,8 @@
     byId('uk-attribution').hidden = !stations.some(isUk) && !isUk(selected);
     const canadian = stations.some(isCanada) || isCanada(selected);
     byId('chs-attribution').hidden = !canadian;
+    if (byId('ticon-attribution')) byId('ticon-attribution').hidden = !stations.some(isTicon) && !isTicon(selected);
+    document.querySelectorAll('[data-credit-for]').forEach(node => {node.hidden = byId(node.dataset.creditFor).hidden;});
     const notice = byId('chs-notice');
     if (!canadian && notice.open) notice.close();
     if (canadian && !notice.dataset.shown && !byId('site-notice').open) {
@@ -510,16 +551,17 @@
   }
   function configureProvider(station) {
     updateAttribution();
-    const uk = isUk(station), canadian = isCanada(station);
+    const uk = isUk(station), canadian = isCanada(station), ticon = isTicon(station);
+    byId('ticon-products-note').hidden = !ticon;
     byId('tab-weather').textContent = canadian ? tr('More data') : tr('Weather');
-    byId('nearby-buoys').hidden = uk || canadian;
+    byId('nearby-buoys').hidden = uk || canadian || ticon;
     byId('weather-description').hidden = canadian;
     byId('weather-description').textContent = canadian ? tr('Available additional CHS station products.') : tr('Available station measurements and nearby buoy observations.');
-    byId('station-photo').hidden = uk || canadian;
-    byId('forecast-products').hidden = uk || canadian;
-    for (const id of ['planning-control', 'planning-products', 'tab-weather']) byId(id).hidden = uk;
+    byId('station-photo').hidden = uk || canadian || ticon;
+    byId('forecast-products').hidden = uk || canadian || ticon;
+    for (const id of ['planning-control', 'planning-products', 'tab-weather']) byId(id).hidden = uk || (ticon && id === 'tab-weather');
     byId('uk-products-note').hidden = !uk;
-    byId('planning-products').querySelector('summary').textContent = tr('Future tides & observed difference');
+    byId('planning-products').querySelector('summary').textContent = ticon ? tr('Future calculated tides') : tr('Future tides & observed difference');
     const hours = byId('history-hours');
     for (const option of hours.options) {
       if (['672','720'].includes(option.value)) option.hidden = option.disabled = uk ? option.value === '720' : option.value === '672';
@@ -535,7 +577,7 @@
       const payload = await response.json(); if (token !== catalogGeneration) return;
       stations = payload.stations; byId('catalog-alert').hidden = true;
       updateAttribution();
-      text('catalog-status', payload.status.refreshed_at ? tr`Catalog refreshed ${date(payload.status.refreshed_at, 'UTC')} UTC${payload.status.stale ? tr(' · Refresh overdue') : ''}` : 'Saved station inventory · Automatic refresh not yet initialized');
+      text('catalog-status', network === 'ticon' ? tr('TICON-4 snapshot · Calculated tides, not an active gauge inventory') : payload.status.refreshed_at ? tr`Catalog refreshed ${date(payload.status.refreshed_at, 'UTC')} UTC${payload.status.stale ? tr(' · Refresh overdue') : ''}` : 'Saved station inventory · Automatic refresh not yet initialized');
       if (payload.products_warning) byId('catalog-status').append(element('span', ' · Additional product discovery unavailable; station search remains available.'));
       if (payload.network_warnings?.length) {text('catalog-alert', payload.network_warnings.map(message => tr(message)).join(' ') + ' ' + tr('Available networks remain usable.')); byId('catalog-alert').hidden = false;}
       renderResults();
@@ -546,6 +588,7 @@
       const initial = stations.find(station => station.station_id === initialId);
       if (initial) selectStation(initial);
       if (network === 'canada' && !selected && map) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
+      if (network === 'ticon' && !selected && map) {map.setCenter({lat:20,lng:0});map.setZoom(2);}
       if (network === 'uk' && !selected && map) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
     } catch (_) {
       if (token !== catalogGeneration) return;
@@ -557,19 +600,32 @@
     if (!byId('station-explorer')) return;
     text('location-origin', window.location.host);
     const params = new URL(window.location.href).searchParams;
+    explicitLayer = params.has('layer');
     for (const [key, id] of [['hours', 'history-hours'], ['future_hours', 'future-hours'], ['units', 'height-units'], ['zone', 'display-zone'], ['product', 'station-product'], ['layer', 'station-layer'], ['network', 'station-network']]) {
       const value = params.get(key); if ([...byId(id).options].some(o => o.value === value)) byId(id).value = value;
     }
+    if (params.get('station')?.startsWith('ticon-') && byId('full_map').dataset.ticonEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'ticon';
+    if ((byId('station-network').value === 'ticon' || params.get('station')?.startsWith('ticon-')) && !params.has('layer')) byId('station-layer').value = 'tidepredictions';
+    if (byId('station-network').value === 'all' && !params.has('layer')) byId('station-layer').value = 'all';
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
     if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
-    byId('open-chs-notice').addEventListener('click', () => byId('chs-notice').showModal());
+    const openChsNotice = () => {
+      if (byId('site-notice').open) byId('site-notice').close();
+      byId('chs-notice').showModal();
+    };
+    byId('open-chs-notice').addEventListener('click', openChsNotice);
+    byId('footer-chs-notice').addEventListener('click', openChsNotice);
     byId('open-site-notice').addEventListener('click', () => byId('site-notice').showModal());
     byId('site-notice').addEventListener('close', updateAttribution);
-    byId('station-network').addEventListener('change', () => {updateUrl(); loadCatalog();});
+    byId('station-network').addEventListener('change', () => {
+      if (byId('station-network').value === 'ticon') byId('station-layer').value = 'tidepredictions';
+      if (byId('station-network').value === 'all' && !explicitLayer) byId('station-layer').value = 'all';
+      updateUrl(); loadCatalog();
+    });
     byId('station-search').addEventListener('input', () => { visibleCount = 100; renderResults(); });
-    byId('station-layer').addEventListener('change', () => { visibleCount = 100; renderResults(); updateUrl(); });
+    byId('station-layer').addEventListener('change', () => { explicitLayer = true; visibleCount = 100; renderResults(); updateUrl(); });
     byId('station-product').addEventListener('change', () => { visibleCount = 100; renderResults(); updateUrl(); });
-    byId('extra-products-toggle').addEventListener('click', () => { byId('station-layer').value = byId('station-layer').value === 'additional' ? lastLayer : 'additional'; visibleCount = 100; renderResults(); updateUrl(); });
+    byId('extra-products-toggle').addEventListener('click', () => { explicitLayer = true; byId('station-layer').value = byId('station-layer').value === 'additional' ? lastLayer : 'additional'; visibleCount = 100; renderResults(); updateUrl(); });
     byId('more-stations').addEventListener('click', () => { visibleCount += 100; renderResults(); });
     byId('close-station').addEventListener('click', closeStation);
     byId('station-panel').addEventListener('keydown', event => { if (event.key === 'Escape' && !event.target.closest('input,select,textarea')) closeStation(); });

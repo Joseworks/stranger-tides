@@ -1,3 +1,4 @@
+const {attributionVisible}=require('./navigation.cjs');
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');
 const path=require('node:path');
@@ -18,7 +19,7 @@ test('UK network and source identity survive a language change',async({page})=>{
  await page.locator('#tab-tides').click();
  await expect(page.locator('#uk-products-note')).toContainText('niveaux marins');
  await expect(page.locator('#graph-partial .highcharts-subtitle')).toContainText('Environment Agency');
- await expect(page.locator('#uk-attribution')).toBeVisible();
+ await attributionVisible(page,'uk-attribution');
  expect(new URL(page.url()).searchParams.get('zone')).toBe('station');
 });
 for(const advanced of [false,true])test(`UK flag pins work with ${advanced?'advanced':'legacy'} markers and keep station selection`,async({page})=>{
@@ -47,7 +48,7 @@ test('UK gauges share the map, preserve 15-minute lines and hide unsupported pro
  await expect(page.locator('#station-code')).toHaveText('Environment Agency E70039');
  await expect(page.locator('#tab-weather')).toBeHidden();
  await expect(page.locator('#station-photo')).toBeHidden();
- await expect(page.locator('#uk-attribution')).toBeVisible();
+ await attributionVisible(page,'uk-attribution');
  await expect(page.locator('#legend-product')).toHaveText('Stations with Extra Sensors');
  await page.locator('#tab-tides').click();
  await expect(page.locator('#uk-products-note')).toBeVisible();
@@ -58,7 +59,7 @@ test('UK gauges share the map, preserve 15-minute lines and hide unsupported pro
  await page.getByRole('button',{name:'Filters',exact:true}).click();
  await page.getByLabel('Station network',{exact:true}).selectOption('noaa');
  await expect(page.locator('#station-results button[data-station-id="9414290"]')).toHaveCount(1);
- await expect(page.locator('#uk-attribution')).toBeVisible();
+ await attributionVisible(page,'uk-attribution');
  await page.getByLabel('Find a station',{exact:true}).fill('9414290');
  await page.locator('#station-results button[data-station-id="9414290"]').click();
  await expect(page.locator('.latest-reading')).toContainText('MLLW');

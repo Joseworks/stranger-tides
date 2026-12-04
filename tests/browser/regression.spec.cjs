@@ -21,6 +21,8 @@ test('search, layers, and fingerprinted markers expose the complete catalog', as
   await page.getByLabel('Find a station', { exact: true }).fill('MN');
   await reveal(page, station(page, '9099064')); await expect(station(page, '9099064')).toBeVisible();
   await expect(station(page, '9414290')).toHaveCount(0);
+  await page.getByLabel('Find a station', { exact: true }).fill('Duluth, MN 9099064');
+  await expect(station(page, '9099064')).toBeVisible();
   await page.getByLabel('Find a station', { exact: true }).fill('');
   await reveal(page, page.getByLabel('Show stations', { exact: true })); await page.getByLabel('Show stations', { exact: true }).selectOption('tidepredictions');
   await reveal(page, station(page, 'TWC0331')); await expect(station(page, 'TWC0331')).toBeVisible();
@@ -40,6 +42,8 @@ for (const advanced of [false, true]) {
     const picker=page.getByRole('dialog',{name:'Choose an overlapping station'});
     await reveal(page, picker); await expect(picker).toBeVisible(); await expect(picker.locator('.spread-station')).toHaveCount(2);
     await expect(picker.locator('line')).toHaveCount(2);
+    await picker.getByRole('searchbox',{name:'Search overlapping stations'}).fill('MN / DULUTH');
+    await expect(picker.locator('.spread-station')).toHaveCount(1);
     await reveal(page, picker.getByRole('button', {includeHidden:true, name:'Duluth, MN 9099064',exact:true})); await picker.getByRole('button', {includeHidden:true, name:'Duluth, MN 9099064',exact:true}).click();
     await expect(chart(page)).toHaveText('Duluth, MN'); await expect(picker).toHaveCount(0);
     await expect(page.locator('#full_map')).toHaveAttribute('data-zoom','0');
@@ -115,7 +119,7 @@ test('Great Lakes chart uses IGLD and closes with focus restored', async ({ page
   await expect(page.locator('.latest-reading')).toContainText('602.18 ft above IGLD');
   await expect(page.locator('#station-heading')).toHaveText('Duluth, MN');
   await expect(station(page, '9099064')).toContainText('Duluth, MN');
-  await expect(page.locator('.datum-explanation')).toContainText('rather than tide height');
+  await expect(page.locator('#station-summary .datum-explanation')).toContainText('rather than tide height');
   await expect(page.locator('#station-summary')).toContainText('Variation 0.06 ft');
   expect(await page.evaluate(() => chart_graph_partial.yAxis[0].axisTitle.textStr)).toBe('Lake-level elevation (ft, IGLD)');
   await reveal(page, page.getByRole('button', {includeHidden:true,  name: 'Close station details', exact: true })); await page.getByRole('button', {includeHidden:true,  name: 'Close station details', exact: true }).click();
@@ -932,6 +936,32 @@ test('dense overlapping stations have bounded radial pages and search reaches ev
   await picker.getByRole('searchbox',{name:'Search overlapping stations'}).fill('Harbor 24');
   await expect(picker.locator('.spread-station')).toHaveCount(1); await expect(picker.locator('.spread-station')).toContainText('Harbor 24, CA');
   await page.evaluate(()=>fixtureMap.setCenter({lat:40,lng:-120})); await expect(picker).toHaveCount(0);
+});
+
+for(const advanced of [false,true])test(`large ${advanced?'advanced':'legacy'} catalogs draw representative real pins and keep every overlap selectable`,async({page})=>{
+  await page.addInitScript(()=>{window.delayMarkerProjection=true;});
+  if(advanced)await page.addInitScript(()=>{window.useAdvancedMarkersFixture=true;});
+  await page.route('**/stations.json',async route=>{
+    const response=await route.fetch(),payload=await response.json(),base=payload.stations.find(s=>s.station_id==='9414290');
+    payload.stations=[...Array.from({length:4999},(_,i)=>({...base,station_id:String(9600000+i),station_name:`Harbor ${i}`})),base];
+    await route.fulfill({response,json:payload});
+  });
+  await page.goto('/');await expect(page.locator('#result-count')).toHaveText('5000 matching locations');
+  await expect(page.locator('#full_map button:not(#map-locate)')).toHaveCount(0);
+  await page.evaluate(()=>{window.delayMarkerProjection=false;fixtureOverlay.draw();});
+  const pin=page.locator('#full_map').getByRole('button',{name:'Harbor 0, CA 9600000',exact:true});
+  await expect(pin).toBeVisible();await expect(page.locator('#full_map button:not(#map-locate)')).toHaveCount(1);
+  await pin.click();const picker=page.getByRole('dialog',{name:'Choose an overlapping station'});
+  await expect(picker.getByRole('status')).toHaveText('1–6 of 5000');
+  await picker.getByRole('searchbox',{name:'Search overlapping stations'}).fill('San Francisco, CA 9414290');
+  await expect(picker.locator('.spread-station')).toHaveCount(1);await picker.locator('.spread-station').click();
+  await expect(chart(page)).toHaveText('San Francisco, CA');await expect(page.locator('#full_map')).toHaveAttribute('data-zoom','3');
+  await expect(page.locator('#full_map').getByRole('button',{name:'San Francisco, CA 9414290',exact:true})).toBeVisible();
+  await reveal(page,page.locator('#close-station'));await page.locator('#close-station').click();
+  await expect(page.locator('#full_map button:not(#map-locate)')).toHaveCount(1);
+  await page.locator('#station-search').fill('San Francisco, CA');
+  await expect(page.locator('#result-count')).toHaveText('1 matching locations');
+  await expect(station(page,'9414290')).toBeVisible();
 });
 
 
