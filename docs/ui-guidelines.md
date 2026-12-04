@@ -20,7 +20,8 @@ retain all source identities, data capabilities, licence notices and accessibili
    Do not draw thousands of indistinguishable pins at the same screen location.
    Use native +/− zoom controls without the camera widget or Street View Pegman;
    retain location centering, fullscreen and map-type controls. Size native controls
-   consistently at 44px and group fullscreen with the top controls, leaving the
+   consistently at 44px and use the native map-type dropdown so its labels do not
+   collide with centering on 320px screens. Group fullscreen with the top controls, leaving the
    location/zoom stack clear. Expanded phone maps retain at least 180px height;
    location feedback must not resize that stack. Success feedback is brief, with
    the full status retained in the station list; errors remain visible for retry.
