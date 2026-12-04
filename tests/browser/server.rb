@@ -13,6 +13,7 @@ WebMock.disable_net_connect!(allow_localhost: true)
 ENV['STRANGER_TIDES_EMBED_MAPS_API_KEY'] = 'offline-browser-fixture'
 ENV['STRANGER_TIDES_CANADA_ENABLED'] = '1'
 ENV['STRANGER_TIDES_TICON_ENABLED'] = '1'
+ENV['STRANGER_TIDES_FRANCE_ENABLED'] = '1'
 # Published metadata and synthetic renderer values.
 # Scientific accuracy is tested separately with the real worker.
 Ticon::Catalog.class_eval do
@@ -58,6 +59,27 @@ WebMock.stub_request(:get, %r{#{chs_base}/stations/[a-f0-9]{24}/data}).to_return
   )
   { body: rows.to_json }
 end
+
+# Published RONIM metadata with synthetic, bounded renderer observations.
+ronim_origin = Ronim::Client::ORIGIN + Ronim::Client::ROOT
+WebMock.stub_request(:get, "#{ronim_origin}/service/tidegauges")
+       .to_return(body: Rails.root.join('spec/fixtures/files/ronim_catalog.json').read)
+WebMock.stub_request(:get, "#{ronim_origin}/service/completetidegauge/3")
+       .to_return(body: Rails.root.join('spec/fixtures/files/ronim_brest.json').read)
+WebMock.stub_request(:get, %r{https://services.data.shom.fr/maregraphie/observation/json/3})
+       .to_return do |request|
+         params = request.uri.query_values
+         last = Time.iso8601(params.fetch('dtEnd'))
+         interval = params['interval'].to_i * 60
+         last = Time.at((last.to_i / interval) * interval).utc
+         source = params['sources'] == '4,5' ? 4 : 3
+         rows = [-0.3048, 0, 0.3048].map.with_index do |value, i|
+           raw = source == 4 ? 5 : 1
+           { idstation: 3, idsource: i == 2 ? raw : source,
+             timestamp: (last - ((2 - i) * interval)).strftime('%Y/%m/%d %H:%M:%S'), value: }
+         end
+         { body: { data: rows }.to_json }
+       end
 
 WebMock.stub_request(:get, Noaa::StationPhotos::INDEX_URL)
        .to_return(body: { '9414290' => 'ABCDFG' }.to_json)

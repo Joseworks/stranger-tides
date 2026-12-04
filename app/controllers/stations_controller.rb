@@ -64,8 +64,10 @@ class StationsController < ApplicationController
   def canadian_station? = params[:id].to_s.start_with?('chs-')
 
   def ticon_station? = params[:id].to_s.start_with?('ticon-')
+  def french_station? = params[:id].to_s.start_with?('ronim-')
 
   def station_provider
+    return Ronim if french_station?
     return Ticon if ticon_station?
     return EnvironmentAgency if uk_station?
     return Chs if canadian_station?
@@ -74,6 +76,9 @@ class StationsController < ApplicationController
   end
 
   def find_station
+    if french_station? && !Ronim::Catalog.enabled?
+      raise Noaa::NoData, 'The French RONIM network is not enabled on this app.'
+    end
     if ticon_station? && !Ticon::Catalog.enabled?
       raise Noaa::NoData, 'The TICON-4 preview is not enabled on this app.'
     end
@@ -86,6 +91,9 @@ class StationsController < ApplicationController
   end
 
   def noaa_station
+    if french_station?
+      raise Noaa::NoData, 'The free SHOM RONIM service supplies observations, not this product.'
+    end
     if ticon_station?
       raise Noaa::NoData,
             'TICON-4 supplies calculated tides, not live measurements or extra sensors.'

@@ -47,7 +47,7 @@
     if (!byId('station-explorer')) return;
     // Full credits live in About at every size; the footer keeps concise source links.
     const compact = matchMedia('(max-width: 899px)'), notice = byId('site-notice');
-    ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution'].forEach(id => {
+    ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution','ronim-attribution'].forEach(id => {
       if (byId(id)) byId('about-data-credits').append(byId(id));
     });
     byId('about-data-credits').hidden = false;
