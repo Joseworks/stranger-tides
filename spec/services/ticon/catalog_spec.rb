@@ -35,4 +35,38 @@ RSpec.describe Ticon::Catalog do
     expect { rows.first['constituents'].values.first[0] = 0 }.to raise_error(FrozenError)
     expect(described_class.new.find(id)).to equal(rows.first)
   end
+
+  context 'with source records under timing review' do
+    let(:fixture) do
+      JSON.parse(Rails.root.join('spec/fixtures/files/ticon_timing_validation.json').read)
+    end
+
+    it 'withholds exactly the reviewed source records from the bundled map and direct lookups' do
+      catalog = described_class.new
+      ids = fixture.fetch('stations').keys
+      expect(described_class.withheld_stations.pluck('station_id')).to match_array(ids)
+      expect(catalog.stations.pluck('station_id') & ids).to be_empty
+      expect(catalog.find('ticon-d17b7b209c051444')['record_source']).to eq('gesla4.CMEMS')
+      ids.each do |id|
+        expect { catalog.find(id) }.to raise_error(Noaa::NoData, Ticon::Catalog::WITHHELD_MESSAGE)
+      end
+    end
+
+    it 'also filters a stale snapshot containing all original withheld harmonics' do
+      require 'tempfile'
+      path = Rails.root.join('spec/fixtures/files/ticon_catalog.json.gz')
+      base = Zlib::GzipReader.open(path) do |file|
+        JSON.parse(file.read)
+      end
+      base['stations'].concat(fixture.fetch('stations').values)
+      Tempfile.create(['old-ticon', '.json.gz']) do |file|
+        file.binmode.write(Zlib.gzip(base.to_json))
+        file.flush
+        catalog = described_class.new(path: Pathname.new(file.path))
+        expect(catalog.stations.size).to eq(4)
+        expect { catalog.find(fixture.fetch('stations').keys.first) }
+          .to raise_error(Noaa::NoData, Ticon::Catalog::WITHHELD_MESSAGE)
+      end
+    end
+  end
 end

@@ -1,6 +1,7 @@
 """Importer integrity tests with tiny, deliberately malformed source records."""
 import csv
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -44,6 +45,36 @@ class ImportTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as temporary:
                 path=Path(temporary)/'source.csv';self.write([{**r,field:value} for r in self.rows()],path)
                 self.assertEqual(import_catalog(path)['stations'],[])
+
+    def test_withholds_only_the_five_reviewed_source_identities(self):
+        root = Path(__file__).resolve().parents[2]
+        policy = json.loads((root/'data/ticon/withheld_records.json').read_text())
+        for record in policy['stations']:
+            rows = [{**row, 'tide_gauge_name': record['source_id'],
+                     'gesla_source': record['record_source']} for row in self.rows()]
+            with tempfile.TemporaryDirectory() as temporary:
+                path = Path(temporary)/'source.csv'
+                self.write(rows, path)
+                result = import_catalog(path)
+                self.assertEqual(result['stations'], [])
+                self.assertEqual(result['excluded']['timing_validation'], 1)
+
+    def test_bundled_snapshot_preserves_every_unaffected_original_record_and_constant(self):
+        root = Path(__file__).resolve().parents[2]
+        fixture = json.loads((root/'spec/fixtures/files/ticon_timing_validation.json').read_text())
+        result = json.loads(gzip.decompress((root/'data/ticon/catalog.json.gz').read_bytes()))
+        encoded = json.dumps(result['stations'], sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()
+        self.assertEqual(len(result['stations']), fixture['unaffected_records_count'])
+        self.assertEqual(hashlib.sha256(encoded).hexdigest(), fixture['unaffected_records_sha256'])
+        self.assertEqual(result['excluded']['timing_validation'], 5)
+        archived = {key: {k: v for k, v in row.items() if k != 'validation_note'}
+                    for key, row in fixture['stations'].items()}
+        self.assertTrue(all(len(row['constituents']) == 50 for row in archived.values()))
+        raw = json.dumps(archived, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), fixture['withheld_original_records_sha256'])
+        ids = {row['station_id'] for row in result['stations']}
+        self.assertFalse(ids.intersection(fixture['stations']))
+        self.assertIn('ticon-d17b7b209c051444', ids)  # Separate CMEMS record is unchanged.
 
 
 if __name__=='__main__':unittest.main()

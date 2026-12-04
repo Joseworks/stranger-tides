@@ -33,6 +33,30 @@ RSpec.describe 'TICON-4 calculated tides' do
     expect(data['source']).to include('licence_url' => Ticon::Catalog::LICENCE_URL)
   end
 
+  it 'rejects report and history links for each withheld record before starting a worker' do
+    expect(reader).not_to receive(:read)
+    Ticon::Catalog.withheld_stations.each do |station|
+      %w[report history].each do |product|
+        get "/stations/#{station.fetch('station_id')}/#{product}"
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body).to eq('error' => Ticon::Catalog::WITHHELD_MESSAGE)
+      end
+    end
+  end
+
+  it 'publishes withheld identities separately and explains old links in every locale' do
+    get '/stations.json', params: { network: 'ticon' }
+    expect(response.parsed_body['withheld_stations'].size).to eq(5)
+    %i[en es fr de].each do |locale|
+      get "/stations/#{Ticon::Catalog.withheld_stations.first.fetch('station_id')}/report",
+          params: { locale: }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['error']).to eq(
+        I18n.t('messages', locale:)[Ticon::Catalog::WITHHELD_MESSAGE.to_sym]
+      )
+    end
+  end
+
   it 'returns past/future predictions and a calculated current value, never observations or residuals' do
     get "/stations/#{id}/report", params: { hours: 24, future_hours: 24, units: 'metric' }
     expect(response).to have_http_status(:ok)

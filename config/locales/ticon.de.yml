@@ -27,7 +27,8 @@
       "TICON-4 calculation timed out. Please retry.": "Die TICON-4-Berechnung hat das Zeitlimit überschritten. Bitte erneut versuchen.",
       "TICON-4 supplies calculated tides, not live measurements or extra sensors.": "TICON-4 liefert berechnete Gezeiten, keine Live-Messungen oder zusätzlichen Sensoren.",
       "TICON-4 snapshot · Calculated tides, not an active gauge inventory": "TICON-4-Datensatz · Berechnete Gezeiten, kein Verzeichnis aktiver Pegel",
-      "{0} · Times: {1}": "{0} · Zeiten: {1}"
+      "{0} · Times: {1}": "{0} · Zeiten: {1}",
+      "TICON-4 predictions for this source record are temporarily withheld while tide timing is reviewed.": "TICON-4-Vorhersagen für diesen Quelldatensatz sind vorübergehend ausgesetzt, während die Gezeitenzeiten überprüft werden."
     }
   }
 }

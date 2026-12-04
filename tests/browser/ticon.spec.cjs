@@ -148,3 +148,33 @@ for(const width of [320,1280])test(`TICON preview fits ${width}px without horizo
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await page.screenshot({path:path.join(__dirname,`../../../../outputs/ticon-preview-${width}.png`),fullPage:true});
 });
+
+test('old withheld source links explain the review in every language and remain recoverable',async({page})=>{
+ const messages={en:'temporarily withheld',es:'suspendido temporalmente',fr:'temporairement suspendues',de:'vorübergehend ausgesetzt'};
+ for(const [locale,message]of Object.entries(messages)){
+  await page.goto(`/?network=ticon&station=ticon-df5de30f3cfc255c&locale=${locale}`);
+  const notice=page.locator('#withheld-station-notice');
+  await expect(notice).toBeVisible();await expect(notice).toContainText(message);await expect(notice).toContainText('Norderneyriffgat');
+  await expect(page.locator('#station-panel')).toBeHidden();
+  expect(await page.locator('#catalog-alert').evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);
+  if(locale==='en'||locale==='de')await page.screenshot({path:test.info().outputPath('withheld-link-'+locale+'.jpg'),type:'jpeg'});
+  await expect(page.locator('#full_map [aria-label*="ticon-df5de30f3cfc255c"]')).toHaveCount(0);
+  const origin=await page.evaluate(()=>performance.timeOrigin);
+  await page.locator('#station-search').fill('Newlyn');await page.locator(`#station-results button[data-station-id="${station}"]`).click();
+  await expect(page.locator('#station-heading')).toHaveText('Newlyn, GBR');await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+  await expect(notice).toHaveCount(0);await expect(page.locator('#catalog-alert')).toBeHidden();
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
+ }
+});
+
+test('clearing a withheld-link notice preserves independent network warnings',async({page})=>{
+ await page.addInitScript(()=>sessionStorage.setItem('chs-notice-2023-08-14','seen'));
+ await page.route('**/stations.json?network=all',async route=>{
+  const response=await route.fetch(),payload=await response.json();payload.network_warnings=['Independent source is temporarily unavailable.'];await route.fulfill({response,json:payload});
+ });
+ await page.goto('/?network=all&station=ticon-75cd6834d6770ee0');
+ await expect(page.locator('#withheld-station-notice')).toBeVisible();await expect(page.locator('#catalog-alert')).toContainText('Independent source');
+ await page.locator('#station-search').fill('Newlyn');await page.locator(`#station-results button[data-station-id="${station}"]`).click();
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();await expect(page.locator('#withheld-station-notice')).toHaveCount(0);
+ await expect(page.locator('#catalog-alert')).toBeVisible();await expect(page.locator('#catalog-alert')).toContainText('Independent source');
+});

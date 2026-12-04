@@ -12,6 +12,7 @@ module Ticon
       raise Noaa::NoData, 'Choose supported measurement units.' unless %w[english
                                                                           metric].include?(units)
 
+      Catalog.check_timing!(station.fetch('station_id'))
       @station = station
       @units = units
     end

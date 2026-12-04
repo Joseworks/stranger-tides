@@ -15,6 +15,7 @@ import unittest
 
 import numpy as np
 from predict import predict
+from validate_timing import compare, epoch
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / 'spec/fixtures/files'
@@ -66,6 +67,36 @@ class PredictionTests(unittest.TestCase):
             self.assertLessEqual(maximum,0.30,record['noaa_id'])
             self.assertGreaterEqual(correlation,.98,record['noaa_id'])
         print('NOAA curve validation:',json.dumps(receipts),flush=True)
+
+    def test_independent_timing_failures_cannot_be_published_without_validation(self):
+        fixture = json.loads((FIXTURES/'ticon_timing_validation.json').read_text())
+        policy = json.loads((ROOT/'data/ticon/withheld_records.json').read_text())
+        withheld = {row['station_id'] for row in policy['stations']}
+        self.assertEqual(withheld, set(fixture['stations']))
+        receipts = []
+        for case in fixture['cases']:
+            for identity in case['station_ids']:
+                metrics = compare(fixture['stations'][identity], case)
+                receipts.append({'case': case['name'], 'station_id': identity, **metrics})
+                self.assertTrue(metrics['acceptable'] or identity in withheld,
+                                f'{identity} fails independent timing validation: {metrics}')
+        print('Independent timing screening (withheld cases are not accuracy passes):',
+              json.dumps(receipts), flush=True)
+
+    def test_reference_windows_preserve_documented_timezones_and_end_of_day_hkt(self):
+        fixture = json.loads((FIXTURES/'ticon_timing_validation.json').read_text())
+        for case in fixture['cases']:
+            rows = case.get('events', case.get('heights'))
+            self.assertEqual(len(rows), 20 if case['method'] == 'events' else 240)
+            self.assertEqual([epoch(row['time']) for row in rows],
+                             sorted(epoch(row['time']) for row in rows))
+        hong_kong = next(case for case in fixture['cases'] if case['name'] == 'quarry-bay-6-2026')
+        self.assertEqual(hong_kong['heights'][0]['time'], '2026-06-19T17:00:00Z')
+        self.assertEqual(hong_kong['heights'][-1]['time'], '2026-06-29T16:00:00Z')
+        june = next(case for case in fixture['cases'] if case['name'] == 'vlissingen-6-2026')
+        december = next(case for case in fixture['cases'] if case['name'] == 'vlissingen-12-2026')
+        self.assertIn({'time': '2026-06-20T04:45:00Z', 'kind': 'H'}, june['events'])
+        self.assertIn({'time': '2026-12-01T05:58:00Z', 'kind': 'H'}, december['events'])
 
     def test_actual_cli_outputs_bounded_metres_and_rejects_network_access(self):
         payload=self.payload(self.stations[0])

@@ -10,6 +10,18 @@ module Ticon
     LICENCE_URL = 'https://creativecommons.org/licenses/by/4.0/'
     DATUM = 'TICON record mean'
     SNAPSHOT_LOCK = Mutex.new
+    TIMING_REVIEW = JSON.parse(
+      Rails.root.join('data/ticon/withheld_records.json').read, freeze: true
+    )
+    WITHHELD = TIMING_REVIEW.fetch('stations').index_by { |row| row.fetch('station_id') }.freeze
+    WITHHELD_MESSAGE = TIMING_REVIEW.fetch('reason')
+
+    def self.withheld?(id) = WITHHELD.key?(id.to_s)
+    def self.withheld_stations = WITHHELD.values
+
+    def self.check_timing!(id)
+      raise Noaa::NoData, WITHHELD_MESSAGE if withheld?(id)
+    end
 
     def self.enabled? = ENV['STRANGER_TIDES_TICON_ENABLED'] == '1'
 
@@ -30,6 +42,7 @@ module Ticon
     def find(id)
       raise Noaa::NoData, 'Choose a valid TICON-4 location.' unless ID.match?(id.to_s)
 
+      self.class.check_timing!(id)
       records.find { |row| row['station_id'] == id } ||
         raise(Noaa::NoData, 'This location is not in the TICON-4 catalog.')
     end
@@ -43,7 +56,9 @@ module Ticon
       raise Noaa::Unavailable, 'The TICON-4 catalog could not be read.' unless
         data['version'] == 1 && data['stations'].is_a?(Array)
 
-      data
+      # Also protect old/custom snapshots; rebuilding the bundled data is not the only guard.
+      rows = data['stations'].reject { |row| withheld?(row['station_id']) }.freeze
+      data.merge('stations' => rows).freeze
     rescue SystemCallError, Zlib::Error, JSON::ParserError
       raise Noaa::Unavailable, 'The TICON-4 catalog could not be read.'
     end

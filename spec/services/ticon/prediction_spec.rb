@@ -25,6 +25,15 @@ RSpec.describe Ticon::Prediction do
     expect { described_class.new(station, units: 'bogus') }.to raise_error(Noaa::NoData)
   end
 
+  it 'rejects every withheld identity even when a previous prediction is cached' do
+    fixture = JSON.parse(Rails.root.join('spec/fixtures/files/ticon_timing_validation.json').read)
+    fixture.fetch('stations').each do |id, original|
+      Rails.cache.write(['ticon-prediction-v1', id, first.to_i, first.to_i, 900], [1])
+      expect { described_class.new(original).read(first, first) }
+        .to raise_error(Noaa::NoData, Ticon::Catalog::WITHHELD_MESSAGE)
+    end
+  end
+
   it 'rejects failed, truncated and non-finite worker output' do
     reader = described_class.new(station)
     input = { first: first.to_i, last: first.to_i, interval: 900 }
