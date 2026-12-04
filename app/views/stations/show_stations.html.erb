@@ -61,7 +61,7 @@
          data-maps-key="<%= ENV['STRANGER_TIDES_EMBED_MAPS_API_KEY'] %>"
          data-map-id="<%= ENV['STRANGER_TIDES_MAP_ID'] %>"></div>
     <details class="map-legend">
-      <summary aria-label="<%= ui("Map legend and data sources") %>"><span class="station-swatch" aria-hidden="true"></span> <%= ui("Stations") %> <span class="station-swatch extra-swatch" aria-hidden="true"></span> <span id="legend-product"><%= ui("Stations with Extra Sensors") %></span><% if Ticon::Catalog.enabled? %> <span class="station-swatch ticon-swatch" aria-hidden="true"></span> <span><%= ui("TICON-4 tides") %></span><% end %> <span aria-hidden="true">ⓘ</span></summary>
+      <summary aria-label="<%= ui("Map legend and data sources") %>"><span class="legend-labels"><span class="station-swatch" aria-hidden="true"></span> <%= ui("Stations") %> <span class="station-swatch extra-swatch" aria-hidden="true"></span> <span id="legend-product"><%= ui("Stations with Extra Sensors") %></span><% if Ticon::Catalog.enabled? %> <span class="station-swatch ticon-swatch" aria-hidden="true"></span> <span><%= ui("TICON-4 tides") %></span><% end %></span> <span aria-hidden="true">ⓘ</span></summary>
       <p><%= ui("Each pin is one station. Tap overlapping pins to spread them out without zooming. Orange pin = other stations.") %> <span id="highlight-legend"><%= ui("Purple pin = specialized sensors.") %></span></p>
       <dl class="data-source-guide">
         <dt>NOAA CO-OPS · <%= ui("United States") %></dt><dd><%= ui("Gauge observations, official tide predictions and other products where available. Orange and purple show station capabilities, not data quality.") %></dd>

@@ -264,3 +264,15 @@ test('expanded short-phone station details fill the space above the footer', asy
   expect(map.height).toBeGreaterThanOrEqual(180);
   expect(Math.abs(footer.y-panel.y-panel.height)).toBeLessThanOrEqual(1);
 });
+
+
+test('short map legend leaves room for native menus and retains the full source guide', async ({page}) => {
+  await page.setViewportSize({width:320,height:568});await page.goto('/?station=9414290');
+  await page.locator('#expand-station').click();
+  const legend=page.locator('.map-legend'),summary=legend.locator('summary');
+  await expect(legend.locator('.legend-labels')).toBeHidden();
+  const button=await summary.boundingBox();expect(button.width).toBe(44);expect(button.height).toBeGreaterThanOrEqual(44);
+  expect(button.x+button.width).toBeLessThan(77);
+  await summary.click();await expect(legend.locator('.legend-labels')).toBeVisible();await expect(legend.locator('.data-source-guide')).toBeVisible();
+  await summary.click();await expect(legend.locator('.legend-labels')).toBeHidden();
+});
