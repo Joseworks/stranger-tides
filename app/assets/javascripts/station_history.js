@@ -90,7 +90,10 @@
     byId('history-export').disabled = true; byId('history-results').setAttribute('aria-busy','true');
     byId('history-status').textContent = state.selected.provider === 'ronim' ? tr('Loading fixed-date SHOM water levels…') : state.selected.provider === 'ticon' ? tr('Calculating fixed-date TICON-4 tides…') : state.selected.provider === 'chs' ? tr('Loading Canadian historical water levels…') : state.selected.provider === 'environment_agency' ? tr('Loading fixed-date Environment Agency water levels…') : tr('Loading fixed-date NOAA water levels…');
     try {
-      const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/history?${params}`, {signal: controller.signal});
+      const [response] = await Promise.all([
+        window.StationRequests.fetch(`/stations/${encodeURIComponent(state.selected.station_id)}/history?${params}`, {signal: controller.signal}),
+        window.StationCharts.ready()
+      ]);
       if (!response.headers.get('content-type')?.includes('application/json')) throw Error(tr('Historical data are unavailable. Try again.'));
       const payload = await response.json(); if (token !== version) return;
       if (!response.ok) throw Error(payload.error || tr('Historical data are unavailable.'));

@@ -319,7 +319,10 @@
     byId('report-status').classList.remove('quiet-status');
     try {
       const params = new URLSearchParams({ hours: byId('history-hours').value, future_hours: byId('future-hours').value, units: byId('height-units').value });
-      const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal });
+      const [response] = await Promise.all([
+        window.StationRequests.fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal }),
+        window.StationCharts.ready()
+      ]);
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error(tr('Station data is unavailable. Please try again.'));
       const payload = await response.json();
       if (token !== generation) return;

@@ -1,7 +1,24 @@
 /* global Highcharts */
 (() => {
   'use strict';
+  let chartsReady;
   window.StationCharts = {
+    ready() {
+      if (chartsReady) return chartsReady;
+      const script = document.createElement('script');
+      const unavailable = () => new Error(window.AppI18n.t('Charts could not load. Try again.'));
+      script.src = document.querySelector('meta[name="station-chart-library"]').content;
+      chartsReady = new Promise((resolve, reject) => {
+        script.onload = () => window.Highcharts?.chart ? resolve() : reject(unavailable());
+        script.onerror = () => reject(unavailable());
+        document.head.append(script);
+      }).then(() => window.AppI18n.configureCharts()).catch(error => {
+        script.remove();
+        chartsReady = null;
+        throw error;
+      });
+      return chartsReady;
+    },
     text(value) {
       return String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
     },
