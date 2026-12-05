@@ -93,6 +93,50 @@ test('shared selections position the map after a delayed SDK, and ordinary pans 
   expect(await marker.evaluate(node => node.isConnected)).toBe(true);
 });
 
+test('the map and station list load without Highcharts, then station data and the chart bundle load together', async ({ page }) => {
+  let chartRequests = 0, releaseCharts;
+  const holdCharts = new Promise(resolve => { releaseCharts = resolve; });
+  await page.route(/\/assets\/station_chart_vendor(?:-[a-f0-9]+)?\.js$/, async route => {
+    chartRequests++;
+    await holdCharts;
+    await route.continue();
+  });
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('button', {name: 'Center on your location'})).toBeVisible();
+    await expect(page.locator('#result-count')).toHaveText('2 matching locations');
+    expect(chartRequests).toBe(0);
+    const data = page.waitForResponse('**/stations/9414290/report?*');
+    await reveal(page, station(page, '9414290'));
+    await station(page, '9414290').click();
+    expect((await data).ok()).toBe(true);
+    await expect.poll(() => chartRequests).toBe(1);
+    await expect(chart(page)).toHaveCount(0);
+  } finally {
+    releaseCharts();
+  }
+  await expect(chart(page)).toHaveText('San Francisco, CA');
+  await reveal(page, station(page, '9099064'));
+  await station(page, '9099064').click();
+  await expect(chart(page)).toHaveText('Duluth, MN');
+  expect(chartRequests).toBe(1);
+});
+
+test('a failed chart bundle can be retried without reloading the page', async ({ page }) => {
+  let chartRequests = 0;
+  await page.route(/\/assets\/station_chart_vendor(?:-[a-f0-9]+)?\.js$/, route =>
+    ++chartRequests === 1 ? route.abort() : route.continue());
+  await page.goto('/');
+  const navigation = await page.evaluate(() => performance.timeOrigin);
+  await reveal(page, station(page, '9414290'));
+  await station(page, '9414290').click();
+  await expect(page.locator('#report-status')).toContainText('Charts could not load. Try again.');
+  await page.getByRole('button', {name: 'Retry station data', exact: true}).click();
+  await expect(chart(page)).toHaveText('San Francisco, CA');
+  expect(chartRequests).toBe(2);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(navigation);
+});
+
 test('reading age and stale warning advance without replacing charts', async ({ page }) => {
   await page.clock.install();
   await page.goto('/'); await reveal(page, station(page, '9414290')); await station(page, '9414290').click();
