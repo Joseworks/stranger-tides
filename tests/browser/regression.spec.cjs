@@ -51,12 +51,39 @@ for (const advanced of [false, true]) {
   });
 }
 
+test('the map starts while the catalog is pending and preserves an early location choice', async ({context, page}) => {
+  const center = {lat: 48.38, lng: -4.49};
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({latitude: center.lat, longitude: center.lng});
+  let releaseCatalog;
+  const catalogReady = new Promise(resolve => { releaseCatalog = resolve; });
+  await page.route('**/stations.json?network=france', async route => {
+    await catalogReady;
+    await route.continue();
+  });
+  try {
+    await page.goto('/?network=france');
+    const locate = page.getByRole('button', {name:'Center on your location', exact:true});
+    await reveal(page, locate);
+    await expect(locate).toBeVisible();
+    await expect(page.locator('#station-results button')).toHaveCount(0);
+    await locate.click();
+    await expect(page.locator('#full_map')).toHaveAttribute('data-zoom', '8');
+    await expect(page.locator('#full_map')).toHaveAttribute('data-center', JSON.stringify(center));
+  } finally {
+    releaseCatalog();
+  }
+  await expect(page.locator('#station-results button').first()).toHaveAttribute('data-station-id', 'ronim-3');
+  await expect(page.locator('#full_map')).toHaveAttribute('data-zoom', '8');
+  await expect(page.locator('#full_map')).toHaveAttribute('data-center', JSON.stringify(center));
+});
+
 test('shared selections position the map after a delayed SDK, and ordinary pans retain markers', async ({ page }) => {
   let release; const barrier = new Promise(resolve => { release = resolve; });
   await page.route('https://maps.googleapis.com/**', async route => {
     await barrier; await route.fulfill({ path: path.join(__dirname, 'maps-fixture.js'), contentType: 'application/javascript' });
   });
-  await page.goto('/?station=9099064'); await expect(chart(page)).toHaveText('Duluth, MN');
+  await page.goto('/?station=9099064', {waitUntil: 'domcontentloaded'}); await expect(chart(page)).toHaveText('Duluth, MN');
   release(); await reveal(page, page.getByRole('region', { name: 'Map', exact: true })); await expect(page.getByRole('region', { name: 'Map', exact: true })).toBeVisible();
   await expect(page.locator('#full_map')).toHaveAttribute('data-zoom', '8');
   await expect(page.locator('#full_map')).toHaveAttribute('data-center', JSON.stringify({ lat: 46.775, lng: -92.092 }));
@@ -535,7 +562,7 @@ for (const state of ['pending', 'completed', 'newer station selection', 'pending
     await page.addInitScript(() => Object.defineProperty(navigator, 'geolocation', {value: {
       getCurrentPosition(success, failure) {window.finishLocation = success; window.failLocation = failure;}
     }}));
-    await page.goto('/'); await reveal(page, station(page, '9414290')); await expect(station(page, '9414290')).toBeVisible();
+    await page.goto('/', {waitUntil: 'domcontentloaded'}); await reveal(page, station(page, '9414290')); await expect(station(page, '9414290')).toBeVisible();
     await reveal(page, page.getByRole('button', {includeHidden:true, name: 'Find stations near me', exact: true})); await page.getByRole('button', {includeHidden:true, name: 'Find stations near me', exact: true}).click();
     if (completed) await page.evaluate(() => window.finishLocation({coords: {latitude: 46.8, longitude: -92.1}}));
     if (newerSelection) {await reveal(page, station(page, '9414290')); await station(page, '9414290').click();}
