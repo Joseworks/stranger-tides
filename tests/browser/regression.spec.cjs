@@ -3,6 +3,7 @@ const { test, expect } = require('@playwright/test');
 const path = require('node:path');
 const station = (page, id) => page.locator(`#station-results button[data-station-id="${id}"]`);
 const chart = page => page.locator('#graph-partial .highcharts-title');
+const chartBundle = /\/station_chart_vendor(?:-[a-f0-9]+)?\.js$/;
 
 test.beforeEach(async ({ page }) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -96,7 +97,7 @@ test('shared selections position the map after a delayed SDK, and ordinary pans 
 test('the map and station list load without Highcharts, then station data and the chart bundle load together', async ({ page }) => {
   let chartRequests = 0, releaseCharts;
   const holdCharts = new Promise(resolve => { releaseCharts = resolve; });
-  await page.route(/\/assets\/station_chart_vendor(?:-[a-f0-9]+)?\.js$/, async route => {
+  await page.route(chartBundle, async route => {
     chartRequests++;
     await holdCharts;
     await route.continue();
@@ -124,7 +125,7 @@ test('the map and station list load without Highcharts, then station data and th
 
 test('a failed chart bundle can be retried without reloading the page', async ({ page }) => {
   let chartRequests = 0;
-  await page.route(/\/assets\/station_chart_vendor(?:-[a-f0-9]+)?\.js$/, route =>
+  await page.route(chartBundle, route =>
     ++chartRequests === 1 ? route.abort() : route.continue());
   await page.goto('/');
   const navigation = await page.evaluate(() => performance.timeOrigin);
