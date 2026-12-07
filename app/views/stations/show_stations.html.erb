@@ -172,7 +172,7 @@
       <li id="ticon-attribution" hidden><%= ui("Calculated tides from") %> <a href="https://doi.org/10.17882/109129" target="_blank" rel="noopener noreferrer">TICON-4 — Hart-Davis, Dettmering &amp; Seitz (2025), DGFI-TUM / SEANOE</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. <%= ui("Filtered and reformatted; predictions calculated by Stranger Tides.") %></li>
     <% end %>
     <% if Ronim::Catalog.enabled? %>
-      <li id="ronim-attribution" hidden><a href="https://refmar.shom.fr/" target="_blank" rel="noopener noreferrer">REFMAR / RONIM</a> — <a href="https://doi.org/10.17183/REFMAR#RONIM" target="_blank" rel="noopener noreferrer">Shom</a> · <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener noreferrer">Open Licence 2.0</a>. <%= ui("Source heights retained; units may be converted.") %></li>
+      <li id="ronim-attribution" hidden><a href="https://refmar.shom.fr/" target="_blank" rel="noopener noreferrer">REFMAR / RONIM</a> — <a href="https://doi.org/10.17183/REFMAR#RONIM" target="_blank" rel="noopener noreferrer">Shom</a> · <a href="<%= Ronim::Catalog::LICENCE_URL %>" target="_blank" rel="noopener noreferrer"><%= ui("Open Licence 2.0") %></a>. <%= ui("Source heights retained; units may be converted.") %></li>
       <% if Candhis::NearbyBuoy.enabled? %>
         <li id="candhis-attribution" hidden>
           <%= Candhis::NearbyBuoy::CREDIT %> ·

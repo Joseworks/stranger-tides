@@ -202,12 +202,13 @@ test('About groups all providers and licences even with France selected',async({
     ['uk','https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/'],
     ['chs','https://tides.gc.ca/en/licence-agreement'],
     ['ticon','https://creativecommons.org/licenses/by/4.0/'],
-    ['ronim','https://www.etalab.gouv.fr/licence-ouverte-open-licence/'],
+    ['ronim','https://www.data.gouv.fr/datasets/licence-ouverte-2-0'],
     ['candhis','https://www.data.gouv.fr/datasets/licence-ouverte-2-0']
   ]){
     await expect(credits.locator(`#${id}-attribution a[href="${href}"]`)).toBeVisible();
-    await expect(dialog.locator(`a[href="${href}"]`)).toHaveCount(1);
+    await expect(credits.locator(`#${id}-attribution a[href="${href}"]`)).toHaveCount(1);
   }
+  await expect(dialog.locator('.notice-links')).toHaveCount(0);
   await expect(credits.locator('#candhis-attribution')).toContainText('SHOM · LOPS MARC Ifremer · DIRM NAMO');
   await credits.locator('#open-chs-notice').click();
   const chs=page.locator('#chs-notice');

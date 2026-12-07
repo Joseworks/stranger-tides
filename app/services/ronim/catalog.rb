@@ -3,7 +3,7 @@
 module Ronim
   class Catalog
     ID = /\Aronim-([1-9]\d{0,5})\z/
-    LICENCE_URL = 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/'
+    LICENCE_URL = 'https://www.data.gouv.fr/datasets/licence-ouverte-2-0'
     SOURCE_URL = 'https://doi.org/10.17183/REFMAR#RONIM'
     ATTRIBUTION = 'REFMAR / RONIM — Shom. https://doi.org/10.17183/REFMAR#RONIM. ' \
                   'Open Licence 2.0. Source heights retained; units may be converted.'
