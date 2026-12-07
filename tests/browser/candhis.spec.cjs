@@ -2,6 +2,7 @@ const {test, expect} = require('@playwright/test');
 const path = require('node:path');
 const pageUrl = '/?network=france&station=ronim-3&units=metric&zone=station';
 const wavePath = '**/stations/ronim-3/nearby?*';
+const source = 'https://candhis.cerema.fr/_public_/campagne.php?Y2FtcD0wMjkxMQ==';
 
 test.beforeEach(async ({page}) => {
   await page.route('https://maps.googleapis.com/**', route => route.fulfill({
@@ -22,7 +23,8 @@ test('Brest opens on tides and loads the attributed CANDHIS wave charts on deman
   await expect(page.locator('#candhis-significant_wave_period .highcharts-container')).toBeVisible();
   await expect(page.locator('#candhis-wave_direction .highcharts-container')).toBeVisible();
   await expect(page.locator('#candhis-water_temperature .highcharts-container')).toBeVisible();
-  await expect(page.locator('#nearby-buoys')).toContainText('LOPS MARC Ifremer · DIRM NAMO');
+  await expect(page.locator('#nearby-buoys')).toContainText('SHOM · LOPS MARC Ifremer · DIRM NAMO');
+  await expect(page.getByRole('link', {name: 'View observations at CANDHIS'})).toHaveAttribute('href', source);
   await expect(page.getByRole('link', {name: 'Open Licence 2.0', exact: true})).toBeVisible();
   expect(buoyRequests).toHaveLength(1);
   await page.locator('#candhis-heights-data summary').click();
@@ -39,8 +41,8 @@ test('the source link stays available while access is pending and a failed reque
       return route.fulfill({status: 503, json: {error: 'CANDHIS wave observations are temporarily unavailable.'}});
     }
     return route.fulfill({json: {status: 'awaiting_access', buoys: [{id: '02911', name: 'Les Pierres Noires',
-      credit: 'CANDHIS / Cerema · LOPS MARC Ifremer · DIRM NAMO', licence_url: 'https://www.data.gouv.fr/datasets/licence-ouverte-2-0',
-      source_url: 'https://candhis.cerema.fr/'}]}});
+      credit: 'CANDHIS / Cerema · SHOM · LOPS MARC Ifremer · DIRM NAMO', licence_url: 'https://www.data.gouv.fr/datasets/licence-ouverte-2-0',
+      source_url: source}]}});
   });
   await page.setViewportSize({width: 320, height: 720});
   await page.goto(pageUrl + '&tab=weather');
@@ -48,7 +50,7 @@ test('the source link stays available while access is pending and a failed reque
   await expect(page.getByText('CANDHIS wave observations are temporarily unavailable.', {exact: true})).toBeVisible();
   await page.getByRole('button', {name: 'Retry buoy data'}).click();
   await expect(page.getByText('Live wave charts are awaiting CANDHIS access.', {exact: true})).toBeVisible();
-  await expect(page.getByRole('link', {name: 'View observations at CANDHIS'})).toHaveAttribute('href', 'https://candhis.cerema.fr/');
+  await expect(page.getByRole('link', {name: 'View observations at CANDHIS'})).toHaveAttribute('href', source);
   await expect(page.locator('#nearby-buoys .highcharts-container')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

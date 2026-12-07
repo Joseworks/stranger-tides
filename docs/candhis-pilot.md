@@ -11,8 +11,8 @@ The tab does not change the existing tide history or forecasts.
 
 - [Cerema's CANDHIS data conditions](https://candhis.cerema.fr/doc/01_UtilisationFR.pdf)
   specify [Etalab Open Licence 2.0](https://www.data.gouv.fr/datasets/licence-ouverte-2-0)
-  and campaign partner attribution. Annex 1 lists
-  Cerema, LOPS MARC Ifremer, and DIRM NAMO for 02911. The tab links to the source
+  and campaign partner attribution. The [current 02911 campaign page](https://candhis.cerema.fr/_public_/campagne.php?Y2FtcD0wMjkxMQ==)
+  credits Cerema, SHOM, LOPS MARC Ifremer, and DIRM NAMO. The tab links to the campaign
   and licence and carries that credit.
 - The [API documentation](https://candhis.cerema.fr/doc/04_Candhis_API_v1_Utilisateur.pdf)
   requires a key in the `Authorization` header. Request access from `candhis@cerema.fr`
@@ -23,8 +23,9 @@ The tab does not change the existing tide history or forecasts.
   campaign 02911. It is cached for 20 minutes, with a cooldown on quota or lock
   responses. The browser never receives the key. Missing values including 999.9999
   remain gaps and measurements are filtered to the requested rolling window.
-  An authenticated staging check must compare API timestamps against Cerema's
-  published times to confirm the UTC assumption before wider rollout.
+  Cerema's campaign table labels real-time observations with universal time
+  (Heure TU). Compare live staging timestamps and values against that table
+  before wider rollout.
 
 ## Staging acceptance
 

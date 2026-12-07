@@ -4,9 +4,9 @@ module Candhis
   class NearbyBuoy
     HOURS = 48
     CAMPAIGN = '02911'
-    SOURCE = 'https://candhis.cerema.fr/'
+    SOURCE = 'https://candhis.cerema.fr/_public_/campagne.php?Y2FtcD0wMjkxMQ=='
     LICENCE = 'https://www.data.gouv.fr/datasets/licence-ouverte-2-0'
-    CREDIT = 'CANDHIS / Cerema · LOPS MARC Ifremer · DIRM NAMO'
+    CREDIT = 'CANDHIS / Cerema · SHOM · LOPS MARC Ifremer · DIRM NAMO'
     GAUGES = %w[ronim-3 ronim-152].freeze
 
     def self.available_for?(id)
