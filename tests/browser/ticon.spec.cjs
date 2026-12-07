@@ -89,6 +89,30 @@ for(const network of ['noaa','uk'])test(`explicit ${network} station filter surv
  await page.locator('#station-search').fill('Newlyn, GBR');
  await expect(page.locator('#result-count')).toHaveText('0 matching locations');
 });
+test('combined filter excludes TICON-4 while keeping the other providers and surviving reload', async ({page}) => {
+ await page.addInitScript(() => sessionStorage.setItem('chs-notice-2023-08-14', 'seen'));
+ await page.goto(`/?network=all&station=${station}`);
+ await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+ await page.locator('#toggle-filters').click();
+ const network = page.locator('#station-network');
+ const combinedCatalog = page.waitForResponse(response =>
+   new URL(response.url()).pathname === '/stations.json' &&
+   new URL(response.url()).searchParams.get('network') === 'all_without_ticon');
+ await network.selectOption({label:'All networks except TICON-4'});
+ const payload = await (await combinedCatalog).json();
+ expect([...new Set(payload.stations.map(row => row.provider || 'noaa'))].sort())
+   .toEqual(['chs', 'environment_agency', 'noaa', 'ronim']);
+ await expect(page.locator('#station-panel')).toBeHidden();
+ await expect(page.locator('#station-layer')).toHaveValue('all');
+ await expect(page.getByRole('button', {name:`Newlyn, GBR ${station}`,exact:true})).toHaveCount(0);
+ await expect(page).toHaveURL(/network=all_without_ticon/);
+ await page.reload();
+ await expect(network).toHaveValue('all_without_ticon');
+ await page.locator('#station-search').fill('Brest');
+ await expect(page.locator('#station-results [data-station-id="ronim-3"]')).toBeVisible();
+ await page.locator('#station-search').fill('Newlyn, GBR');
+ await expect(page.locator('#result-count')).toHaveText('0 matching locations');
+});
 for(const advanced of [false,true])test(`TICON ${advanced?'advanced':'legacy'} calculated tides open directly with distinct pins`,async({page})=>{
  if(advanced)await page.addInitScript(()=>{window.useAdvancedMarkersFixture=true;});
  let optional=0;page.on('request',r=>{if(/\/stations\/ticon-.*\/(context|nearby|photo|product)\b/.test(r.url()))optional++;});
