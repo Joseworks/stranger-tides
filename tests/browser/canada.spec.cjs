@@ -40,8 +40,8 @@ for(const advanced of [false,true])test(`Canadian ${advanced?'advanced':'legacy'
  await expect(page.locator('#station-heading')).toHaveText('San Francisco, CA');
  await expect(page.locator('#chs-attribution')).toBeHidden();
  const us=page.getByRole('button',{name:'San Francisco, CA 9414290',exact:true});
- if(advanced)await expect(us).not.toHaveClass(/country-pin/);
- else await expect(us.locator('img')).toHaveAttribute('src',/orange_marker|purple_marker/);
+ await expect(us.locator('img')).toHaveAttribute('src',/purple_marker/);
+ if(advanced)await expect(us).toHaveClass(/country-pin/);
 });
 test('Canadian products load a default on opening and reload when the selection changes',async({page})=>{
  let products=0;page.on('request',r=>{if(r.url().includes('/product?'))products++;});
@@ -182,6 +182,39 @@ test('a delayed automatic product cannot replace a later dropdown selection',asy
  release();await finished;
  await expect(page.locator('#canadian-product-select')).toHaveValue('wlf-spine');
  await expect(page.locator('#canadian-product-chart .highcharts-title')).toContainText('SPINE');
+});
+
+test('the combined filter without TICON-4 waits for in-flight Canadian requests', async ({page}) => {
+ await page.goto('/');
+ await expect(page.locator('#result-count')).toHaveText('2 matching locations');
+ const order = await page.evaluate(async () => {
+  const initialFetch = window.fetch, fullOrder = [];
+  let start, release;
+  const firstStarted = new Promise(resolve => {start = resolve;});
+  const holdFirst = new Promise(resolve => {release = resolve;});
+  window.fetch = async url => {
+   if (url === '/stations/chs-07735/report') {
+    fullOrder.push('report started');
+    start();
+    await holdFirst;
+    fullOrder.push('report finished');
+   } else {
+    fullOrder.push('catalog started');
+   }
+   return new Response('{}');
+  };
+  try {
+   const report = window.StationRequests.fetch('/stations/chs-07735/report');
+   await firstStarted;
+   const catalog = window.StationRequests.fetch('/stations.json?network=all_without_ticon');
+   release();
+   await Promise.all([report, catalog]);
+   return fullOrder;
+  } finally {
+   window.fetch = initialFetch;
+  }
+ });
+ expect(order).toEqual(['report started', 'report finished', 'catalog started']);
 });
 
 test('Canadian history deep links serialize cold loads instead of contending for the source budget',async({page})=>{

@@ -47,11 +47,10 @@
     if (!byId('station-explorer')) return;
     // Full credits live in About at every size; the footer keeps concise source links.
     const compact = matchMedia('(max-width: 899px)'), notice = byId('site-notice');
-    ['noaa-attribution','uk-attribution','chs-attribution','ticon-attribution','ronim-attribution'].forEach(id => {
-      if (byId(id)) byId('about-data-credits').append(byId(id));
-    });
+    const credits = byId('source-attributions');
+    byId('about-data-credits').append(credits);
+    Array.from(credits.children).forEach(entry => {entry.hidden = false;});
     byId('about-data-credits').hidden = false;
-    byId('source-attributions').hidden = true;
     byId('footer-sources').hidden = false;
     const placements = [...document.querySelectorAll('.header-caption, .header-credit')]
       .map(node => [node, byId('about-app-description')]).map(([node, target]) => {
@@ -106,8 +105,9 @@
       if (lastStation !== station.station_id) {positions.clear(); byId('station-panel').querySelector('.station-body').scrollTop = 0;}
       lastStation = station.station_id; showView(view);
     },
-    closed() {
-      closeDrawer(); byId('station-explorer').classList.remove('has-station','panel-expanded');
+    closed({keepDrawer = false} = {}) {
+      if (!keepDrawer) closeDrawer();
+      byId('station-explorer').classList.remove('has-station','panel-expanded');
       byId('expand-station').setAttribute('aria-expanded','false'); byId('expand-station').setAttribute('aria-label',tr('Expand station panel'));
       byId('expand-station').textContent = '⌃'; lastStation = null; positions.clear(); reflow();
     }

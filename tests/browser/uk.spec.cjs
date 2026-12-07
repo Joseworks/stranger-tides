@@ -38,8 +38,9 @@ for(const advanced of [false,true])test(`UK flag pins work with ${advanced?'adva
  await page.locator('#station-results button[data-station-id="9414290"]').click();
  await expect(page.locator('#station-heading')).toHaveText('San Francisco, CA');
  await expect(page.locator('#full_map img[src*="uk_marker"]')).toHaveCount(0);
- if(advanced)await expect(page.locator('#full_map .country-pin')).toHaveCount(0);
- else await expect(page.getByRole('button',{name:'San Francisco, CA 9414290',exact:true}).locator('img')).toHaveAttribute('src',/purple_marker|orange_marker/);
+ const us=page.getByRole('button',{name:'San Francisco, CA 9414290',exact:true});
+ await expect(us.locator('img')).toHaveAttribute('src',/purple_marker/);
+ if(advanced)await expect(us).toHaveClass(/country-pin/);
 });
 test('UK gauges share the map, preserve 15-minute lines and hide unsupported products',async({page})=>{
  await page.goto('/?network=uk&station=ea-E70039&units=metric');

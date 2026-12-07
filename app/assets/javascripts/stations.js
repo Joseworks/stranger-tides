@@ -11,6 +11,8 @@
   let measurementLimit = 1000, lastFetchAttempt = 0, explicitLayer = false;
   let markerFrame = 0, markerReset = false;
   const REFRESH_INTERVAL = 6 * 60000;
+  const WITHOUT_TICON = 'all_without_ticon';
+  const isCombinedNetwork = network => network === 'all' || network === WITHOUT_TICON;
   const extras = station => (station.additional_products || []).length > 0;
   const specializedProducts = ['conductivity', 'salinity', 'specific_gravity', 'visibility', 'air_gap'];
   const highlighted = station => {
@@ -66,7 +68,7 @@
       future_hours: byId('future-hours').value, units: byId('height-units').value, zone: byId('display-zone').value,
       network: byId('station-network').value === 'noaa' ? null : byId('station-network').value,
       product: byId('station-product').value === 'specialized' ? null : byId('station-product').value,
-      layer: !explicitLayer && byId('station-layer').value === 'waterlevels' && byId('station-network').value !== 'all' ? null : byId('station-layer').value })) {
+      layer: !explicitLayer && byId('station-layer').value === 'waterlevels' && !isCombinedNetwork(byId('station-network').value) ? null : byId('station-layer').value })) {
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
     window.history.replaceState(null, '', url);
@@ -74,9 +76,11 @@
   function renderResults() {
     const search = window.StationSearch.terms(byId('station-search').value);
     const layer = byId('station-layer').value;
+    const excludeTicon = byId('station-network').value === WITHOUT_TICON;
     if (layer !== 'additional') lastLayer = layer;
     byId('extra-products-toggle').setAttribute('aria-pressed', String(layer === 'additional'));
-    filtered = stations.filter(s => (layer === 'all' || (layer === 'additional' ? highlighted(s) : capabilities(s).includes(layer))) &&
+    filtered = stations.filter(s => !(excludeTicon && isTicon(s)) &&
+      (layer === 'all' || (layer === 'additional' ? highlighted(s) : capabilities(s).includes(layer))) &&
       window.StationSearch.matches(s, search));
     text('result-count', tr`${filtered.length} matching locations`);
     text('highlight-legend', tr`Purple pin = ${highlightedLabel().toLocaleLowerCase()}.`);
@@ -141,7 +145,7 @@
         const content = element('button', '●', `map-pin individual-pin${hasExtras ? ' extra-pin' : ''}`);
         content.type = 'button'; content.setAttribute('aria-label', title);
         if (isTicon(station)) {content.classList.add('ticon-pin'); content.textContent = '≈';}
-        if (isUk(station) || isCanada(station) || isFrance(station)) {
+        else {
           content.classList.add('country-pin');
           const flag = document.createElement('img'); flag.src = markerUrl(station); flag.alt = '';
           flag.setAttribute('aria-hidden', 'true'); content.replaceChildren(flag);
@@ -167,7 +171,7 @@
       highlighted(station) ? data.extraMarkerIcon : data.markerIcon;
   }
   function markerIcon(station) {
-    if (isUk(station) || isCanada(station) || isFrance(station)) {
+    if (!isTicon(station)) {
       const size = station.station_id === selected?.station_id ? 40 : 30;
       return {url: markerUrl(station), scaledSize: new google.maps.Size(size, size * 1.3),
         anchor: new google.maps.Point(size / 2, size * 1.3)};
@@ -256,6 +260,7 @@
     infoWindow.setPosition?.(position); infoWindow.open(map);
   }
   function selectStation(station, {preserveViewport = false} = {}) {
+    if (byId('station-network').value === WITHOUT_TICON && isTicon(station)) return;
     const withheldNotice = byId('withheld-station-notice');
     if (withheldNotice) {
       withheldNotice.remove();
@@ -524,12 +529,13 @@
     renderMeasurements();
     window.StationLayout.reflow();
   }
-  function closeStation() {
+  function closeStation({restoreFocus = true} = {}) {
     generation++; pending?.abort(); spread?.close(); selected = null; report = null; window.StationPhotos.reset(); clearChart(); window.StationExtras.reset(); window.StationHistory.reset(); infoWindow?.close();
     byId('station-panel').hidden = true; updateAttribution(); updateUrl();
-    window.StationLayout.closed();
+    window.StationLayout.closed({keepDrawer: !restoreFocus});
     renderMarkers();
     updateSelectedMarkers();
+    if (!restoreFocus) return;
     if (savedFocus?.isConnected) {
       if (savedFocus.closest('#station-list')) window.StationLayout.openDrawer('list');
       savedFocus.focus({preventScroll:true});
@@ -588,16 +594,11 @@
     } catch (_) { finish(tr('Location is unavailable. Try again or search by name or state.')); }
   }
   function updateAttribution() {
-    byId('noaa-attribution').hidden = !stations.some(station => !station.provider || station.provider === 'noaa') && !(selected && (!selected.provider || selected.provider === 'noaa'));
-    byId('ronim-attribution').hidden = !stations.some(isFrance) && !isFrance(selected);
-    byId('uk-attribution').hidden = !stations.some(isUk) && !isUk(selected);
-    const canadian = stations.some(isCanada) || isCanada(selected);
-    byId('chs-attribution').hidden = !canadian;
-    if (byId('ticon-attribution')) byId('ticon-attribution').hidden = !stations.some(isTicon) && !isTicon(selected);
-    document.querySelectorAll('[data-credit-for]').forEach(node => {node.hidden = byId(node.dataset.creditFor).hidden;});
+    const providers = new Set(stations.map(station => station.provider || 'noaa'));
+    if (selected) providers.add(selected.provider || 'noaa');
+    document.querySelectorAll('[data-credit-for]').forEach(node => {node.hidden = !providers.has(node.dataset.creditFor);});
     const notice = byId('chs-notice');
-    if (!canadian && notice.open) notice.close();
-    if (canadian && !notice.dataset.shown && !byId('site-notice').open) {
+    if (providers.has('chs') && !notice.dataset.shown && !byId('site-notice').open) {
       notice.dataset.shown = 'true';
       let seen = false; try {seen = sessionStorage.getItem('chs-notice-2023-08-14') === 'seen';} catch (_) {}
       if (!seen) {notice.showModal(); try {sessionStorage.setItem('chs-notice-2023-08-14', 'seen');} catch (_) {}}
@@ -652,7 +653,7 @@
         byId('catalog-alert').append(notice); byId('catalog-alert').hidden = false;
         byId('catalog-alert').parentElement.tabIndex = 0;
       }
-      if (!initial && !selected && map && network !== 'all' && network !== 'noaa') {
+      if (!initial && !selected && map && !isCombinedNetwork(network) && network !== 'noaa') {
         const {center, zoom} = mapViewForNetwork(network);
         map.setCenter(center); map.setZoom(zoom);
       }
@@ -672,7 +673,7 @@
     }
     if (params.get('station')?.startsWith('ticon-') && byId('full_map').dataset.ticonEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'ticon';
     if ((byId('station-network').value === 'ticon' || params.get('station')?.startsWith('ticon-')) && !params.has('layer')) byId('station-layer').value = 'tidepredictions';
-    if (byId('station-network').value === 'all' && !params.has('layer')) byId('station-layer').value = 'all';
+    if (isCombinedNetwork(byId('station-network').value) && !params.has('layer')) byId('station-layer').value = 'all';
     if (params.get('station')?.startsWith('ronim-') && byId('full_map').dataset.franceEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'france';
     if (params.get('station')?.startsWith('ea-') && byId('station-network').value === 'noaa') byId('station-network').value = 'uk';
     if (params.get('station')?.startsWith('chs-') && byId('full_map').dataset.canadaEnabled === 'true' && byId('station-network').value === 'noaa') byId('station-network').value = 'canada';
@@ -685,9 +686,14 @@
     byId('open-site-notice').addEventListener('click', () => byId('site-notice').showModal());
     byId('site-notice').addEventListener('close', updateAttribution);
     byId('station-network').addEventListener('change', () => {
-      if (byId('station-network').value === 'ticon') byId('station-layer').value = 'tidepredictions';
-      if (byId('station-network').value === 'france' && !explicitLayer) byId('station-layer').value = 'waterlevels';
-      if (byId('station-network').value === 'all' && !explicitLayer) byId('station-layer').value = 'all';
+      const network = byId('station-network').value;
+      if (network === 'ticon') byId('station-layer').value = 'tidepredictions';
+      if (network === 'france' && !explicitLayer) byId('station-layer').value = 'waterlevels';
+      if (isCombinedNetwork(network) && !explicitLayer) byId('station-layer').value = 'all';
+      if (network === WITHOUT_TICON) {
+        if (isTicon(selected)) closeStation({restoreFocus: false});
+        renderResults();
+      }
       updateUrl(); loadCatalog();
     });
     byId('station-search').addEventListener('input', () => { visibleCount = 100; renderResults(); });

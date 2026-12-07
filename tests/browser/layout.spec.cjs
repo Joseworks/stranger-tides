@@ -15,13 +15,14 @@ test('footer disclaimer opens on request, translates, and restores keyboard focu
     await trigger.focus();await trigger.press('Enter');
     await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading',{level:2})).toHaveText(title);
     await expect(dialog).toContainText('JoseWorks Technologies LLC');
-    await expect(dialog.getByRole('button')).toHaveText({en:'Close',es:'Cerrar',fr:'Fermer',de:'Schließen'}[locale]);
-    await expect(dialog.getByRole('button')).toBeFocused();
+    const close=dialog.locator('.notice-heading button');
+    await expect(close).toHaveText({en:'Close',es:'Cerrar',fr:'Fermer',de:'Schließen'}[locale]);
+    await expect(close).toBeFocused();
     await expect(dialog.locator('a[href="https://tides.gc.ca/en/licence-agreement"]')).toBeVisible();
     await page.keyboard.press('Shift+Tab');
     expect(await page.evaluate(()=>document.querySelector('#site-notice').contains(document.activeElement))).toBe(true);
     await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
-    await trigger.press('Enter');await dialog.getByRole('button').click();
+    await trigger.press('Enter');await close.click();
     await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
   }
 });
@@ -35,7 +36,7 @@ test('footer disclaimer fits phone, tablet and desktop with reachable touch cont
     expect(box.x+box.width).toBeLessThanOrEqual(width);expect(box.y+box.height).toBeLessThanOrEqual(height);
     expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    const close=dialog.getByRole('button');await expect(close).toBeInViewport();
+    const close=dialog.locator('.notice-heading button');await expect(close).toBeInViewport();
     expect(await close.evaluate(el=>parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(44);
     // Firefox can report a 44px box as 43.999992px; retain the CSS minimum and normalize measurement precision.
     expect(Number((await close.boundingBox()).height.toFixed(3))).toBeGreaterThanOrEqual(44);
@@ -187,6 +188,32 @@ test('water-level defaults respect an explicit Now view after reload',async({pag
  await page.locator('#station-results button[data-station-id="9414290"]').click();
  await expect(page.getByRole('tab',{name:'Tides',exact:true})).toHaveAttribute('aria-selected','true');
  await expect(page.locator('#graph-partial .highcharts-container')).toBeVisible();
+});
+
+test('About groups all providers and licences even with France selected',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?network=france');
+  const trigger=page.locator('#open-site-notice'), dialog=page.locator('#site-notice');
+  const credits=dialog.getByRole('region',{name:'Data credits'});
+  await trigger.click();
+  await expect(credits.getByRole('listitem')).toHaveCount(5);
+  for(const [id, href] of [
+    ['noaa','https://tidesandcurrents.noaa.gov/'],
+    ['uk','https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/'],
+    ['chs','https://tides.gc.ca/en/licence-agreement'],
+    ['ticon','https://creativecommons.org/licenses/by/4.0/'],
+    ['ronim','https://www.data.gouv.fr/datasets/licence-ouverte-2-0']
+  ]){
+    await expect(credits.locator(`#${id}-attribution a[href="${href}"]`)).toBeVisible();
+    await expect(credits.locator(`#${id}-attribution a[href="${href}"]`)).toHaveCount(1);
+  }
+  await expect(dialog.locator('.notice-links')).toHaveCount(0);
+  await credits.locator('#open-chs-notice').click();
+  const chs=page.locator('#chs-notice');
+  await expect(dialog).toBeHidden();
+  await expect(chs).toBeVisible();
+  await chs.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(trigger).toBeFocused();
 });
 
 test('footer matches the header and keeps desktop source credits concise and accessible',async({page},info)=>{
