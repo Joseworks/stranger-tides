@@ -529,7 +529,7 @@
   function closeStation({restoreFocus = true} = {}) {
     generation++; pending?.abort(); spread?.close(); selected = null; report = null; window.StationPhotos.reset(); clearChart(); window.StationExtras.reset(); window.StationHistory.reset(); infoWindow?.close();
     byId('station-panel').hidden = true; updateAttribution(); updateUrl();
-    window.StationLayout.closed();
+    window.StationLayout.closed({keepDrawer: !restoreFocus});
     renderMarkers();
     updateSelectedMarkers();
     if (!restoreFocus) return;
