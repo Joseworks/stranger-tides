@@ -184,6 +184,39 @@ test('a delayed automatic product cannot replace a later dropdown selection',asy
  await expect(page.locator('#canadian-product-chart .highcharts-title')).toContainText('SPINE');
 });
 
+test('the combined filter without TICON-4 waits for in-flight Canadian requests', async ({page}) => {
+ await page.goto('/');
+ await expect(page.locator('#result-count')).toHaveText('2 matching locations');
+ const order = await page.evaluate(async () => {
+  const initialFetch = window.fetch, fullOrder = [];
+  let start, release;
+  const firstStarted = new Promise(resolve => {start = resolve;});
+  const holdFirst = new Promise(resolve => {release = resolve;});
+  window.fetch = async url => {
+   if (url === '/stations/chs-07735/report') {
+    fullOrder.push('report started');
+    start();
+    await holdFirst;
+    fullOrder.push('report finished');
+   } else {
+    fullOrder.push('catalog started');
+   }
+   return new Response('{}');
+  };
+  try {
+   const report = window.StationRequests.fetch('/stations/chs-07735/report');
+   await firstStarted;
+   const catalog = window.StationRequests.fetch('/stations.json?network=all_without_ticon');
+   release();
+   await Promise.all([report, catalog]);
+   return fullOrder;
+  } finally {
+   window.fetch = initialFetch;
+  }
+ });
+ expect(order).toEqual(['report started', 'report finished', 'catalog started']);
+});
+
 test('Canadian history deep links serialize cold loads instead of contending for the source budget',async({page})=>{
  let active=0,overlap=false,release;const barrier=new Promise(resolve=>{release=resolve;});
  let started;const firstStarted=new Promise(resolve=>{started=resolve;});

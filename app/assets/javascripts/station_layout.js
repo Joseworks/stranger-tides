@@ -105,8 +105,9 @@
       if (lastStation !== station.station_id) {positions.clear(); byId('station-panel').querySelector('.station-body').scrollTop = 0;}
       lastStation = station.station_id; showView(view);
     },
-    closed() {
-      closeDrawer(); byId('station-explorer').classList.remove('has-station','panel-expanded');
+    closed({keepDrawer = false} = {}) {
+      if (!keepDrawer) closeDrawer();
+      byId('station-explorer').classList.remove('has-station','panel-expanded');
       byId('expand-station').setAttribute('aria-expanded','false'); byId('expand-station').setAttribute('aria-label',tr('Expand station panel'));
       byId('expand-station').textContent = '⌃'; lastStation = null; positions.clear(); reflow();
     }
