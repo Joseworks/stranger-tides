@@ -710,10 +710,14 @@ for (const advanced of [false,true]) {
   test(`${advanced?'advanced':'legacy'} markers update colors for the chosen product and filter matches`, async ({page}) => {
     if(advanced) await page.addInitScript(()=>{window.useAdvancedMarkersFixture=true;});
     await addCommonProductsToDuluth(page); await page.goto('/');
+    const pinImage = name => page.locator('#full_map').getByRole('button',{name,exact:true}).locator('img');
+    await expect(pinImage('San Francisco, CA 9414290')).toHaveAttribute('src',/purple_marker/);
+    await expect(pinImage('Duluth, MN 9099064')).toHaveAttribute('src',/orange_marker/);
     const purple=()=>page.locator(advanced?'.individual-pin.extra-pin':'#full_map img[src*="purple_marker"]');
     await expect(purple()).toHaveCount(1);
     await reveal(page, page.getByLabel('Highlight product',{exact:true})); await page.getByLabel('Highlight product',{exact:true}).selectOption('ofs_water_level');
     await expect(purple()).toHaveCount(2); await expect(page.locator('#highlight-legend')).toHaveText('Purple pin = water-level forecast.');
+    await expect(pinImage('Duluth, MN 9099064')).toHaveAttribute('src',/purple_marker/);
     await reveal(page, page.getByLabel('Highlight product',{exact:true})); await page.getByLabel('Highlight product',{exact:true}).selectOption('visibility');
     await expect(purple()).toHaveCount(1);
     await page.getByRole('button',{name:'Close filters',exact:true}).click();

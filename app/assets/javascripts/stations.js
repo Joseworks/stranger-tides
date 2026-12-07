@@ -145,7 +145,7 @@
         const content = element('button', '●', `map-pin individual-pin${hasExtras ? ' extra-pin' : ''}`);
         content.type = 'button'; content.setAttribute('aria-label', title);
         if (isTicon(station)) {content.classList.add('ticon-pin'); content.textContent = '≈';}
-        if (isUk(station) || isCanada(station) || isFrance(station)) {
+        else {
           content.classList.add('country-pin');
           const flag = document.createElement('img'); flag.src = markerUrl(station); flag.alt = '';
           flag.setAttribute('aria-hidden', 'true'); content.replaceChildren(flag);
@@ -171,7 +171,7 @@
       highlighted(station) ? data.extraMarkerIcon : data.markerIcon;
   }
   function markerIcon(station) {
-    if (isUk(station) || isCanada(station) || isFrance(station)) {
+    if (!isTicon(station)) {
       const size = station.station_id === selected?.station_id ? 40 : 30;
       return {url: markerUrl(station), scaledSize: new google.maps.Size(size, size * 1.3),
         anchor: new google.maps.Point(size / 2, size * 1.3)};
