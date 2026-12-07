@@ -96,17 +96,29 @@ test('combined filter excludes TICON-4 while keeping the other providers and sur
  await page.locator('#toggle-filters').click();
  const network = page.locator('#station-network');
  await network.focus();
+ const pin = page.getByRole('button', {name:`Newlyn, GBR ${station}`,exact:true});
+ await expect(pin).toHaveCount(1);
+ let release;
+ const holdCatalog = new Promise(resolve => {release = resolve;});
+ await page.route('**/stations.json?network=all_without_ticon', async route => {
+  await holdCatalog;
+  await route.continue();
+ });
  const combinedCatalog = page.waitForResponse(response =>
    new URL(response.url()).pathname === '/stations.json' &&
    new URL(response.url()).searchParams.get('network') === 'all_without_ticon');
- await network.selectOption({label:'All networks except TICON-4'});
+ try {
+  await network.selectOption({label:'All networks except TICON-4'});
+  await expect(page.locator('#station-panel')).toBeHidden();
+  await expect(network).toBeFocused();
+  await expect(pin).toHaveCount(0);
+ } finally {
+  release();
+ }
  const payload = await (await combinedCatalog).json();
  expect([...new Set(payload.stations.map(row => row.provider || 'noaa'))].sort())
    .toEqual(['chs', 'environment_agency', 'noaa', 'ronim']);
- await expect(page.locator('#station-panel')).toBeHidden();
- await expect(network).toBeFocused();
  await expect(page.locator('#station-layer')).toHaveValue('all');
- await expect(page.getByRole('button', {name:`Newlyn, GBR ${station}`,exact:true})).toHaveCount(0);
  await expect(page).toHaveURL(/network=all_without_ticon/);
  await page.reload();
  await expect(network).toHaveValue('all_without_ticon');
