@@ -3,7 +3,7 @@
 class StationNetworks
   def initialize(network)
     @network = network
-    return if %w[noaa uk canada all ticon france].include?(network)
+    return if %w[noaa uk canada all all_without_ticon ticon france].include?(network)
 
     raise Noaa::NoData, 'Choose a supported station network.'
   end
@@ -37,7 +37,7 @@ class StationNetworks
 
   def providers
     result = [-> { noaa }, -> { uk }]
-    result << -> { ticon } if Ticon::Catalog.enabled?
+    result << -> { ticon } if @network == 'all' && Ticon::Catalog.enabled?
     result << -> { canada } if ENV['STRANGER_TIDES_CANADA_ENABLED'] == '1'
     result << -> { france } if Ronim::Catalog.enabled?
     result

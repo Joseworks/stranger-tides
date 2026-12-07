@@ -33,6 +33,18 @@ RSpec.describe 'TICON-4 calculated tides' do
     expect(data['source']).to include('licence_url' => Ticon::Catalog::LICENCE_URL)
   end
 
+  it 'serves the combined catalog without loading the enabled TICON-4 catalog' do
+    expect(Ticon::Catalog).not_to receive(:new)
+    uk = instance_double(EnvironmentAgency::Catalog, stations: [{ station_id: 'ea-E70039' }])
+    allow(EnvironmentAgency::Catalog).to receive(:new).and_return(uk)
+
+    get '/stations.json', params: { network: 'all_without_ticon' }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body['stations'].pluck('station_id')).to include('ea-E70039')
+    expect(response.parsed_body).to include('withheld_stations' => [])
+  end
+
   it 'rejects report and history links for each withheld record before starting a worker' do
     expect(reader).not_to receive(:read)
     Ticon::Catalog.withheld_stations.each do |station|
