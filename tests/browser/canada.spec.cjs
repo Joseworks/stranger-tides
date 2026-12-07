@@ -40,8 +40,8 @@ for(const advanced of [false,true])test(`Canadian ${advanced?'advanced':'legacy'
  await expect(page.locator('#station-heading')).toHaveText('San Francisco, CA');
  await expect(page.locator('#chs-attribution')).toBeHidden();
  const us=page.getByRole('button',{name:'San Francisco, CA 9414290',exact:true});
- if(advanced)await expect(us).not.toHaveClass(/country-pin/);
- else await expect(us.locator('img')).toHaveAttribute('src',/orange_marker|purple_marker/);
+ await expect(us.locator('img')).toHaveAttribute('src',/purple_marker/);
+ if(advanced)await expect(us).toHaveClass(/country-pin/);
 });
 test('Canadian products load a default on opening and reload when the selection changes',async({page})=>{
  let products=0;page.on('request',r=>{if(r.url().includes('/product?'))products++;});

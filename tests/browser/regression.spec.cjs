@@ -18,7 +18,7 @@ test('search, layers, and fingerprinted markers expose the complete catalog', as
   await page.goto('/');
   await expect(page.locator('#result-count')).toHaveText('2 matching locations');
   await reveal(page, page.getByRole('region', { name: 'Map', exact: true })); await expect(page.getByRole('region', { name: 'Map', exact: true })).toBeVisible();
-  await expect(page.locator('#full_map img').first()).toHaveJSProperty('naturalWidth', 32);
+  await expect(page.locator('#full_map img').first()).toHaveJSProperty('naturalWidth', 40);
   await page.getByLabel('Find a station', { exact: true }).fill('MN');
   await reveal(page, station(page, '9099064')); await expect(station(page, '9099064')).toBeVisible();
   await expect(station(page, '9414290')).toHaveCount(0);
