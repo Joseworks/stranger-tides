@@ -58,7 +58,7 @@ test('French station messages, credits and controls fit narrow phones through de
   if(width===320||width===1280)await page.screenshot({path:test.info().outputPath(`ronim-${width}.jpg`),type:'jpeg'});
   await page.locator('#open-site-notice').click();
   await expect(page.locator('#site-notice #ronim-attribution')).toBeVisible();
-  await expect(page.locator('#ronim-attribution')).toContainText('Open Licence 2.0');
+  await expect(page.locator('#ronim-attribution a[href="https://www.data.gouv.fr/datasets/licence-ouverte-2-0"]')).toBeVisible();
   await page.locator('#site-notice .notice-heading button').click();
  }
 });

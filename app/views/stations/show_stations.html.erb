@@ -154,13 +154,27 @@
 <footer id="site-footer" tabindex="0" aria-label="<%= ui("Data credits") %>">
   <strong id="noncommercial-notice"><button type="button" id="open-site-notice" class="notice-action" aria-label="<%= ui("Free, noncommercial demonstration · Not for navigation.") %>" data-compact-label="<%= ui("Free, noncommercial · Not for navigation. ⓘ") %>" aria-haspopup="dialog" aria-controls="site-notice"><%= ui("Free, noncommercial demonstration · Not for navigation.") %> <span aria-hidden="true">ⓘ</span></button></strong>
   <nav id="footer-sources" aria-label="<%= ui("Data credits") %>" hidden>
-    <span data-credit-for="noaa-attribution"><a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a><a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">CO-OPS</a></span>
-    <% if Ronim::Catalog.enabled? %><span data-credit-for="ronim-attribution" hidden><a href="https://refmar.shom.fr/" target="_blank" rel="noopener noreferrer">Shom RONIM</a></span><% end %>
-    <span data-credit-for="uk-attribution" hidden><a href="https://environment.data.gov.uk/flood-monitoring/doc/tidegauge" target="_blank" rel="noopener noreferrer">Environment Agency</a></span>
-    <span data-credit-for="chs-attribution" hidden><button type="button" id="footer-chs-notice" aria-label="<%= ui("CHS attribution and licence") %>" aria-haspopup="dialog" aria-controls="chs-notice">CHS</button></span>
-    <% if Ticon::Catalog.enabled? %><span data-credit-for="ticon-attribution" hidden><a href="https://doi.org/10.17882/109129" target="_blank" rel="noopener noreferrer">TICON-4</a></span><% end %>
+    <span data-credit-for="noaa"><a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a><a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">CO-OPS</a></span>
+    <% if Ronim::Catalog.enabled? %><span data-credit-for="ronim" hidden><a href="https://refmar.shom.fr/" target="_blank" rel="noopener noreferrer">Shom RONIM</a></span><% end %>
+    <span data-credit-for="environment_agency" hidden><a href="https://environment.data.gov.uk/flood-monitoring/doc/tidegauge" target="_blank" rel="noopener noreferrer">Environment Agency</a></span>
+    <span data-credit-for="chs" hidden><button type="button" id="footer-chs-notice" aria-label="<%= ui("CHS attribution and licence") %>" aria-haspopup="dialog" aria-controls="chs-notice">CHS</button></span>
+    <% if Ticon::Catalog.enabled? %><span data-credit-for="ticon" hidden><a href="https://doi.org/10.17882/109129" target="_blank" rel="noopener noreferrer">TICON-4</a></span><% end %>
   </nav>
-  <div id="source-attributions"><p id="ronim-attribution" hidden>REFMAR / RONIM — <a href="https://doi.org/10.17183/REFMAR#RONIM" target="_blank" rel="noopener noreferrer">Shom</a> · <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener noreferrer">Open Licence 2.0</a>. <%= ui("Source heights retained; units may be converted.") %></p><span id="noaa-attribution"><%= ui("Data provided by") %> <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a><%= ui("’s") %> <a href="https://oceanservice.noaa.gov/" target="_blank" rel="noopener noreferrer">National Ocean Service</a>, <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">Center for Operational Oceanographic Products and Services (CO-OPS)</a>.</span><p id="uk-attribution" hidden>This uses <a href="https://environment.data.gov.uk/flood-monitoring/doc/tidegauge" target="_blank" rel="noopener noreferrer">Environment Agency tide gauge data from the real-time data API (Beta)</a>, under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence</a>.</p><p id="chs-attribution" hidden><%= ui("Canadian data: CHS.") %> <button type="button" id="open-chs-notice" class="text-action" aria-haspopup="dialog" aria-controls="chs-notice"><%= ui("CHS attribution and licence") %></button></p><% if Ticon::Catalog.enabled? %><p id="ticon-attribution" hidden><%= ui("Calculated tides from") %> <a href="https://doi.org/10.17882/109129" target="_blank" rel="noopener noreferrer">TICON-4 — Hart-Davis, Dettmering &amp; Seitz (2025), DGFI-TUM / SEANOE</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. <%= ui("Filtered and reformatted; predictions calculated by Stranger Tides.") %></p><% end %></div>
+  <ul id="source-attributions" role="list">
+    <li id="noaa-attribution"><%= ui("Data provided by") %> <a href="https://www.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA</a><%= ui("’s") %> <a href="https://oceanservice.noaa.gov/" target="_blank" rel="noopener noreferrer">National Ocean Service</a>, <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">Center for Operational Oceanographic Products and Services (CO-OPS)</a>.</li>
+    <li id="uk-attribution" hidden>This uses <a href="https://environment.data.gov.uk/flood-monitoring/doc/tidegauge" target="_blank" rel="noopener noreferrer">Environment Agency tide gauge data from the real-time data API (Beta)</a>, under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer">Open Government Licence</a>.</li>
+    <li id="chs-attribution" hidden>
+      <%= ui("Canadian data: CHS.") %>
+      <button type="button" id="open-chs-notice" class="text-action" aria-haspopup="dialog" aria-controls="chs-notice"><%= ui("CHS attribution and licence") %></button> ·
+      <a href="https://tides.gc.ca/en/licence-agreement" target="_blank" rel="noopener noreferrer"><%= ui("Read the CHS licence") %></a>
+    </li>
+    <% if Ticon::Catalog.enabled? %>
+      <li id="ticon-attribution" hidden><%= ui("Calculated tides from") %> <a href="https://doi.org/10.17882/109129" target="_blank" rel="noopener noreferrer">TICON-4 — Hart-Davis, Dettmering &amp; Seitz (2025), DGFI-TUM / SEANOE</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. <%= ui("Filtered and reformatted; predictions calculated by Stranger Tides.") %></li>
+    <% end %>
+    <% if Ronim::Catalog.enabled? %>
+      <li id="ronim-attribution" hidden><a href="https://refmar.shom.fr/" target="_blank" rel="noopener noreferrer">REFMAR / RONIM</a> — <a href="https://doi.org/10.17183/REFMAR#RONIM" target="_blank" rel="noopener noreferrer">Shom</a> · <a href="<%= Ronim::Catalog::LICENCE_URL %>" target="_blank" rel="noopener noreferrer"><%= ui("Open Licence 2.0") %></a>. <%= ui("Source heights retained; units may be converted.") %></li>
+    <% end %>
+  </ul>
 </footer>
 
 <dialog id="site-notice" aria-labelledby="site-notice-title">
@@ -176,7 +190,6 @@
   <p><%= ui("To the fullest extent permitted by applicable law, JoseWorks Technologies LLC provides this website and its data displays as is and as available, without warranties of accuracy, completeness, fitness for a particular purpose or uninterrupted availability, and disclaims liability for loss, damage, injury or expense arising from use of or reliance on this website.") %></p>
   <p><strong><%= ui("Nothing in this notice excludes rights or liability that cannot legally be excluded.") %></strong></p>
   <p><%= ui("Data providers retain their rights and applicable licence terms. Inclusion of their data does not imply their endorsement of Stranger Tides.") %></p>
-  <p class="notice-links"><a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA CO-OPS</a> · <a href="https://environment.data.gov.uk/flood-monitoring/doc/tidegauge" target="_blank" rel="noopener noreferrer">Environment Agency</a> · <a href="https://tides.gc.ca/en/licence-agreement" target="_blank" rel="noopener noreferrer"><%= ui("Read the CHS licence") %></a></p>
 </dialog>
 
 <dialog id="chs-notice" aria-labelledby="chs-notice-title">
