@@ -76,9 +76,11 @@
   function renderResults() {
     const search = window.StationSearch.terms(byId('station-search').value);
     const layer = byId('station-layer').value;
+    const excludeTicon = byId('station-network').value === WITHOUT_TICON;
     if (layer !== 'additional') lastLayer = layer;
     byId('extra-products-toggle').setAttribute('aria-pressed', String(layer === 'additional'));
-    filtered = stations.filter(s => (layer === 'all' || (layer === 'additional' ? highlighted(s) : capabilities(s).includes(layer))) &&
+    filtered = stations.filter(s => !(excludeTicon && isTicon(s)) &&
+      (layer === 'all' || (layer === 'additional' ? highlighted(s) : capabilities(s).includes(layer))) &&
       window.StationSearch.matches(s, search));
     text('result-count', tr`${filtered.length} matching locations`);
     text('highlight-legend', tr`Purple pin = ${highlightedLabel().toLocaleLowerCase()}.`);
@@ -258,6 +260,7 @@
     infoWindow.setPosition?.(position); infoWindow.open(map);
   }
   function selectStation(station, {preserveViewport = false} = {}) {
+    if (byId('station-network').value === WITHOUT_TICON && isTicon(station)) return;
     const withheldNotice = byId('withheld-station-notice');
     if (withheldNotice) {
       withheldNotice.remove();
@@ -690,7 +693,10 @@
       if (network === 'ticon') byId('station-layer').value = 'tidepredictions';
       if (network === 'france' && !explicitLayer) byId('station-layer').value = 'waterlevels';
       if (isCombinedNetwork(network) && !explicitLayer) byId('station-layer').value = 'all';
-      if (network === WITHOUT_TICON && isTicon(selected)) closeStation({restoreFocus: false});
+      if (network === WITHOUT_TICON) {
+        if (isTicon(selected)) closeStation({restoreFocus: false});
+        renderResults();
+      }
       updateUrl(); loadCatalog();
     });
     byId('station-search').addEventListener('input', () => { visibleCount = 100; renderResults(); });
