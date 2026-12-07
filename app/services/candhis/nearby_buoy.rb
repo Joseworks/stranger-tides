@@ -9,9 +9,9 @@ module Candhis
     CREDIT = 'CANDHIS / Cerema · SHOM · LOPS MARC Ifremer · DIRM NAMO'
     GAUGES = %w[ronim-3 ronim-152].freeze
 
-    def self.available_for?(id)
-      ENV['STRANGER_TIDES_CANDHIS_ENABLED'] == '1' && GAUGES.include?(id)
-    end
+    def self.enabled? = ENV['STRANGER_TIDES_CANDHIS_ENABLED'] == '1'
+
+    def self.available_for?(id) = enabled? && GAUGES.include?(id)
 
     def initialize(units:, client: Client.new)
       @units = units

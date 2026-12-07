@@ -21,10 +21,10 @@ a { color: #076f77; }
 #footer-sources, #footer-sources > span { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
 #footer-sources a, #footer-sources button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: .15em; }
 #footer-sources a:hover, #footer-sources button:hover, #site-footer .notice-action:hover { background: #164858; color: white; }
-#source-attributions { width: 100%; }
+#source-attributions { width: 100%; list-style: none; padding: 0; margin: 0; }
 #site-footer .text-action { min-height: 28px; padding: 0 4px; font: inherit; }
 #site-footer .notice-action { display: inline-block; min-height: 44px; max-width: 100%; border: 0; padding: 6px 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: .15em; }
-#about-data-credits > span, #about-data-credits > p { display: block; margin: 0; padding: 12px 0; border-top: 1px solid var(--border); font-size: .85rem; line-height: 1.5; }
+#about-data-credits li { padding: 4px 0; border-top: 1px solid var(--border); font-size: .85rem; line-height: 1.5; }
 #about-data-credits a { display: inline-flex; align-items: center; min-height: 44px; }
 #about-data-credits .text-action { min-height: 44px; }
 #chs-notice, #site-notice { max-width: min(650px, calc(100% - 24px)); max-height: 85dvh; overflow: auto; color: #183b49; border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
@@ -32,7 +32,7 @@ a { color: #076f77; }
 .notice-heading { position: sticky; top: -20px; background: white; display: flex; align-items: start; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
 .notice-heading h2 { min-width: 0; margin: 8px 0; overflow-wrap: anywhere; }
 .notice-heading form { flex: 0 0 auto; }
-.notice-links a { display: inline-flex; align-items: center; min-height: 44px; }
+#site-notice { scroll-padding-block: 64px 12px; }
 #canadian-products select { width: 100%; margin-bottom: 8px; }
 #station-explorer { position: relative; flex: 1; min-height: 0; display: grid; grid-template: 70px minmax(0, 1fr) / minmax(0, 1fr); overflow-anchor: none; }
 .explorer-toolbar { display: flex; align-items: center; gap: 10px; padding: 10px 18px; grid-column: 1 / -1; background: var(--chrome-background); z-index: 5; }
@@ -137,10 +137,6 @@ th, td { padding: 7px; border-bottom: 1px solid var(--border); }
   #site-footer .notice-action::after { content: attr(data-compact-label); font-size: .75rem; line-height: 1.35; }
   #header .language-control { top: 4px; }
   #about-app-description .header-caption, #about-app-description .header-credit { margin: 8px 0; color: inherit; font-size: .85rem; }
-  #about-data-credits > span { display: block; }
-  #about-data-credits p { margin: 10px 0; }
-  #about-data-credits a { display: inline-flex; align-items: center; min-height: 44px; }
-  #about-data-credits .text-action { min-height: 44px; }
   .brand { font-size: 1.2rem; }
   #station-explorer { grid-template-rows: 60px minmax(0, 1fr); }
   .explorer-toolbar { padding: 6px 10px; gap: 6px; }

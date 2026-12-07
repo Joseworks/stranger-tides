@@ -588,16 +588,11 @@
     } catch (_) { finish(tr('Location is unavailable. Try again or search by name or state.')); }
   }
   function updateAttribution() {
-    byId('noaa-attribution').hidden = !stations.some(station => !station.provider || station.provider === 'noaa') && !(selected && (!selected.provider || selected.provider === 'noaa'));
-    byId('ronim-attribution').hidden = !stations.some(isFrance) && !isFrance(selected);
-    byId('uk-attribution').hidden = !stations.some(isUk) && !isUk(selected);
-    const canadian = stations.some(isCanada) || isCanada(selected);
-    byId('chs-attribution').hidden = !canadian;
-    if (byId('ticon-attribution')) byId('ticon-attribution').hidden = !stations.some(isTicon) && !isTicon(selected);
-    document.querySelectorAll('[data-credit-for]').forEach(node => {node.hidden = byId(node.dataset.creditFor).hidden;});
+    const providers = new Set(stations.map(station => station.provider || 'noaa'));
+    if (selected) providers.add(selected.provider || 'noaa');
+    document.querySelectorAll('[data-credit-for]').forEach(node => {node.hidden = !providers.has(node.dataset.creditFor);});
     const notice = byId('chs-notice');
-    if (!canadian && notice.open) notice.close();
-    if (canadian && !notice.dataset.shown && !byId('site-notice').open) {
+    if (providers.has('chs') && !notice.dataset.shown && !byId('site-notice').open) {
       notice.dataset.shown = 'true';
       let seen = false; try {seen = sessionStorage.getItem('chs-notice-2023-08-14') === 'seen';} catch (_) {}
       if (!seen) {notice.showModal(); try {sessionStorage.setItem('chs-notice-2023-08-14', 'seen');} catch (_) {}}
