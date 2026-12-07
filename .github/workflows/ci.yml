@@ -110,7 +110,17 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Install Playwright browsers and system dependencies
+        timeout-minutes: 6
+        run: |
+          # Azure's Ubuntu mirror can stall during package downloads.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            printf '\nhttps://archive.ubuntu.com/ubuntu/\tpriority:0\n' |
+              sudo tee -a /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' |
+            sudo tee /etc/apt/apt.conf.d/99-playwright-timeouts >/dev/null
+          npx playwright install --with-deps chromium firefox webkit
       - run: bundle exec rails db:schema:load
       - run: npm run test:browser
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
