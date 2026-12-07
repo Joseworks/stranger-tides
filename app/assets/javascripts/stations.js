@@ -187,9 +187,18 @@
       if (marker.setIcon) marker.setIcon(markerIcon(marker.strangerTidesStation));
     });
   }
+  function mapViewForNetwork(network) {
+    return {
+      canada: {center: {lat:55,lng:-100}, zoom:3},
+      ticon: {center: {lat:20,lng:0}, zoom:2},
+      france: {center: {lat:46.5,lng:2.5}, zoom:5},
+      uk: {center: {lat:55,lng:-3}, zoom:5}
+    }[network] || {center: {lat:38.88,lng:-98.35}, zoom:3};
+  }
   window.initMap = () => {
     try {
-      map = new google.maps.Map(byId('full_map'), { center: { lat: 38.88, lng: -98.35 }, zoom: 3,
+      const view = mapViewForNetwork(byId('station-network').value);
+      map = new google.maps.Map(byId('full_map'), { ...view,
         zoomControl: true, fullscreenControl: true, mapTypeControl: true,
         cameraControl: false, streetViewControl: false,
         mapTypeControlOptions: {style: google.maps.MapTypeControlStyle.DROPDOWN_MENU},
@@ -232,10 +241,6 @@
       infoWindow = new google.maps.InfoWindow({disableAutoPan: true});
       spread = window.StationSpread.create({map, host: byId('full_map'), label: stationLabel, extras: highlighted,
         select: station => selectStation(station, {preserveViewport: true}), redraw: () => renderMarkers()});
-      if (byId('station-network').value === 'canada' && !selected) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
-      if (byId('station-network').value === 'ticon' && !selected) {map.setCenter({lat:20,lng:0});map.setZoom(2);}
-      if (byId('station-network').value === 'france' && !selected) {map.setCenter({lat:46.5,lng:2.5});map.setZoom(5);}
-      if (byId('station-network').value === 'uk' && !selected) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
       positionSelectedStation();
       if (locationPosition) {map.setCenter(locationPosition); map.setZoom(8);}
       map.addListener?.('idle', () => renderMarkers());
@@ -314,7 +319,10 @@
     byId('report-status').classList.remove('quiet-status');
     try {
       const params = new URLSearchParams({ hours: byId('history-hours').value, future_hours: byId('future-hours').value, units: byId('height-units').value });
-      const response = await window.StationRequests.fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal });
+      const [response] = await Promise.all([
+        window.StationRequests.fetch(`/stations/${encodeURIComponent(selected.station_id)}/report?${params}`, { signal: pending.signal }),
+        window.StationCharts.ready()
+      ]);
       if (!response.headers.get('content-type')?.includes('application/json')) throw new Error(tr('Station data is unavailable. Please try again.'));
       const payload = await response.json();
       if (token !== generation) return;
@@ -568,7 +576,8 @@
         if (intent !== locationIntent) {finish(tr('Location found. Keeping your selected station in view.'), true); return;}
         const { latitude: lat, longitude: lng } = position.coords;
         locationPosition = {lat, lng};
-        stations.sort((a, b) => distance(a, lat, lng) - distance(b, lat, lng)); renderResults();
+        sortByLocation();
+        renderResults();
         map?.setCenter({ lat, lng }); map?.setZoom(8); finish(tr('Stations sorted by distance from you.'), true);
       }, error => finish(({
         1: tr`Location access for ${window.location.host} was declined. You can allow it in your browser's site settings.`,
@@ -615,13 +624,15 @@
     if (uk && hours.value === '720') hours.value = '672';
     if (!uk && hours.value === '672') hours.value = '720';
   }
-  async function loadCatalog(initialId) {
+  async function loadCatalog(initialId, {initial = false} = {}) {
     const token = ++catalogGeneration, network = byId('station-network').value;
     try {
       const response = await window.StationRequests.fetch(network === 'noaa' ? '/stations.json' : `/stations.json?${new URLSearchParams({network})}`);
       if (!response.ok) throw Error('Catalog unavailable');
       const payload = await response.json(); if (token !== catalogGeneration) return;
-      stations = payload.stations; text('catalog-alert', ''); byId('catalog-alert').hidden = true;
+      stations = payload.stations;
+      if (initial) sortByLocation();
+      text('catalog-alert', ''); byId('catalog-alert').hidden = true;
       byId('catalog-alert').parentElement.removeAttribute('tabindex');
       updateAttribution();
       text('catalog-status', network === 'ticon' ? tr('TICON-4 snapshot · Calculated tides, not an active gauge inventory') : payload.status.refreshed_at ? tr`Catalog refreshed ${date(payload.status.refreshed_at, 'UTC')} UTC${payload.status.stale ? tr(' · Refresh overdue') : ''}` : 'Saved station inventory · Automatic refresh not yet initialized');
@@ -632,26 +643,26 @@
         text('catalog-status', 'No stations are available. Please try again later.');
         text('catalog-alert', 'No stations are available. Please reload to retry.'); byId('catalog-alert').hidden = false;
       }
-      const initial = stations.find(station => station.station_id === initialId);
-      if (initial) selectStation(initial);
+      const initialStation = stations.find(station => station.station_id === initialId);
+      if (initialStation) selectStation(initialStation);
       const withheld = (payload.withheld_stations || []).find(station => station.station_id === initialId);
-      if (!initial && withheld) {
+      if (!initialStation && withheld) {
         const notice = element('span', ` ${withheld.station_name}: ${tr('TICON-4 predictions for this source record are temporarily withheld while tide timing is reviewed.')}`);
         notice.id = 'withheld-station-notice';
         byId('catalog-alert').append(notice); byId('catalog-alert').hidden = false;
         byId('catalog-alert').parentElement.tabIndex = 0;
       }
-      if (network === 'canada' && !selected && map) {map.setCenter({lat:55,lng:-100});map.setZoom(3);}
-      if (network === 'ticon' && !selected && map) {map.setCenter({lat:20,lng:0});map.setZoom(2);}
-      if (network === 'france' && !selected && map) {map.setCenter({lat:46.5,lng:2.5});map.setZoom(5);}
-      if (network === 'uk' && !selected && map) {map.setCenter({lat:55,lng:-3});map.setZoom(5);}
+      if (!initial && !selected && map && network !== 'all' && network !== 'noaa') {
+        const {center, zoom} = mapViewForNetwork(network);
+        map.setCenter(center); map.setZoom(zoom);
+      }
     } catch (_) {
       if (token !== catalogGeneration) return;
       text('catalog-status', 'The station catalog is unavailable. Please reload to retry.');
       text('catalog-alert', 'The station catalog is unavailable. Please reload to retry.'); byId('catalog-alert').hidden = false;
     }
   }
-  async function start() {
+  function start() {
     if (!byId('station-explorer')) return;
     text('location-origin', window.location.host);
     const params = new URL(window.location.href).searchParams;
@@ -706,12 +717,21 @@
       byId('report-status').classList.remove('quiet-status');
     });
     byId('locate').addEventListener('click', locateStations);
-    await loadCatalog(params.get('station'));
+    // The base map and the station list can both become usable while the other loads.
+    loadCatalog(params.get('station'), {initial: true});
+    loadMapSdk();
+  }
+  function loadMapSdk() {
     const key = byId('full_map').dataset.mapsKey;
     if (!key) { text('map-status', tr('The map is unavailable. Use the station list to explore data.')); return; }
     const script = document.createElement('script');
     script.src = `https://maps.googleapis.com/maps/api/js?${new URLSearchParams({ key, callback: 'initMap', loading: 'async', language: window.AppI18n.locale, ...(byId('full_map').dataset.mapId ? { libraries: 'marker' } : {}) })}`;
     script.async = true; script.onerror = window.gm_authFailure; document.head.append(script);
+  }
+  function sortByLocation() {
+    if (!locationPosition) return;
+    const {lat, lng} = locationPosition;
+    stations.sort((a, b) => distance(a, lat, lng) - distance(b, lat, lng));
   }
   function distance(station, lat, lng) {
     const radians = degrees => degrees * Math.PI / 180;

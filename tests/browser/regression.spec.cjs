@@ -3,6 +3,7 @@ const { test, expect } = require('@playwright/test');
 const path = require('node:path');
 const station = (page, id) => page.locator(`#station-results button[data-station-id="${id}"]`);
 const chart = page => page.locator('#graph-partial .highcharts-title');
+const chartBundle = /\/station_chart_vendor(?:-[a-f0-9]+)?\.js$/;
 
 test.beforeEach(async ({ page }) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -51,12 +52,39 @@ for (const advanced of [false, true]) {
   });
 }
 
+test('the map starts while the catalog is pending and preserves an early location choice', async ({context, page}) => {
+  const center = {lat: 48.38, lng: -4.49};
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({latitude: center.lat, longitude: center.lng});
+  let releaseCatalog;
+  const catalogReady = new Promise(resolve => { releaseCatalog = resolve; });
+  await page.route('**/stations.json?network=france', async route => {
+    await catalogReady;
+    await route.continue();
+  });
+  try {
+    await page.goto('/?network=france');
+    const locate = page.getByRole('button', {name:'Center on your location', exact:true});
+    await reveal(page, locate);
+    await expect(locate).toBeVisible();
+    await expect(page.locator('#station-results button')).toHaveCount(0);
+    await locate.click();
+    await expect(page.locator('#full_map')).toHaveAttribute('data-zoom', '8');
+    await expect(page.locator('#full_map')).toHaveAttribute('data-center', JSON.stringify(center));
+  } finally {
+    releaseCatalog();
+  }
+  await expect(page.locator('#station-results button').first()).toHaveAttribute('data-station-id', 'ronim-3');
+  await expect(page.locator('#full_map')).toHaveAttribute('data-zoom', '8');
+  await expect(page.locator('#full_map')).toHaveAttribute('data-center', JSON.stringify(center));
+});
+
 test('shared selections position the map after a delayed SDK, and ordinary pans retain markers', async ({ page }) => {
   let release; const barrier = new Promise(resolve => { release = resolve; });
   await page.route('https://maps.googleapis.com/**', async route => {
     await barrier; await route.fulfill({ path: path.join(__dirname, 'maps-fixture.js'), contentType: 'application/javascript' });
   });
-  await page.goto('/?station=9099064'); await expect(chart(page)).toHaveText('Duluth, MN');
+  await page.goto('/?station=9099064', {waitUntil: 'domcontentloaded'}); await expect(chart(page)).toHaveText('Duluth, MN');
   release(); await reveal(page, page.getByRole('region', { name: 'Map', exact: true })); await expect(page.getByRole('region', { name: 'Map', exact: true })).toBeVisible();
   await expect(page.locator('#full_map')).toHaveAttribute('data-zoom', '8');
   await expect(page.locator('#full_map')).toHaveAttribute('data-center', JSON.stringify({ lat: 46.775, lng: -92.092 }));
@@ -64,6 +92,50 @@ test('shared selections position the map after a delayed SDK, and ordinary pans 
   const marker = await page.locator('#full_map').getByRole('button', {includeHidden:true, name: 'Duluth, MN 9099064', exact: true}).elementHandle();
   await page.evaluate(() => fixtureMap.setCenter({ lat: 47, lng: -93 }));
   expect(await marker.evaluate(node => node.isConnected)).toBe(true);
+});
+
+test('the map and station list load without Highcharts, then station data and the chart bundle load together', async ({ page }) => {
+  let chartRequests = 0, releaseCharts;
+  const holdCharts = new Promise(resolve => { releaseCharts = resolve; });
+  await page.route(chartBundle, async route => {
+    chartRequests++;
+    await holdCharts;
+    await route.continue();
+  });
+  try {
+    await page.goto('/');
+    await expect(page.getByRole('button', {name: 'Center on your location'})).toBeVisible();
+    await expect(page.locator('#result-count')).toHaveText('2 matching locations');
+    expect(chartRequests).toBe(0);
+    const data = page.waitForResponse('**/stations/9414290/report?*');
+    await reveal(page, station(page, '9414290'));
+    await station(page, '9414290').click();
+    expect((await data).ok()).toBe(true);
+    await expect.poll(() => chartRequests).toBe(1);
+    await expect(chart(page)).toHaveCount(0);
+  } finally {
+    releaseCharts();
+  }
+  await expect(chart(page)).toHaveText('San Francisco, CA');
+  await reveal(page, station(page, '9099064'));
+  await station(page, '9099064').click();
+  await expect(chart(page)).toHaveText('Duluth, MN');
+  expect(chartRequests).toBe(1);
+});
+
+test('a failed chart bundle can be retried without reloading the page', async ({ page }) => {
+  let chartRequests = 0;
+  await page.route(chartBundle, route =>
+    ++chartRequests === 1 ? route.abort() : route.continue());
+  await page.goto('/');
+  const navigation = await page.evaluate(() => performance.timeOrigin);
+  await reveal(page, station(page, '9414290'));
+  await station(page, '9414290').click();
+  await expect(page.locator('#report-status')).toContainText('Charts could not load. Try again.');
+  await page.getByRole('button', {name: 'Retry station data', exact: true}).click();
+  await expect(chart(page)).toHaveText('San Francisco, CA');
+  expect(chartRequests).toBe(2);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(navigation);
 });
 
 test('reading age and stale warning advance without replacing charts', async ({ page }) => {
@@ -535,7 +607,7 @@ for (const state of ['pending', 'completed', 'newer station selection', 'pending
     await page.addInitScript(() => Object.defineProperty(navigator, 'geolocation', {value: {
       getCurrentPosition(success, failure) {window.finishLocation = success; window.failLocation = failure;}
     }}));
-    await page.goto('/'); await reveal(page, station(page, '9414290')); await expect(station(page, '9414290')).toBeVisible();
+    await page.goto('/', {waitUntil: 'domcontentloaded'}); await reveal(page, station(page, '9414290')); await expect(station(page, '9414290')).toBeVisible();
     await reveal(page, page.getByRole('button', {includeHidden:true, name: 'Find stations near me', exact: true})); await page.getByRole('button', {includeHidden:true, name: 'Find stations near me', exact: true}).click();
     if (completed) await page.evaluate(() => window.finishLocation({coords: {latitude: 46.8, longitude: -92.1}}));
     if (newerSelection) {await reveal(page, station(page, '9414290')); await station(page, '9414290').click();}

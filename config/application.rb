@@ -3,6 +3,7 @@
 require_relative 'boot'
 
 require 'rails/all'
+require 'rack/deflater'
 require "sprockets/railtie"
 
 # Require the gems listed in Gemfile, including any gems
@@ -16,6 +17,17 @@ module StrangerTidesRails7
     config.active_support.cache_format_version = 7.1
     config.active_storage.variant_processor = :disabled
 
+    # Compute a weak ETag on the plain JSON and vary on encoding before conditional GET.
+    # Keep pages with CSRF tokens and other responses outside this compression scope.
+    station_json = %r{
+      \A/stations(?:\.json|/[\w-]+/(?:report|history|context|nearby|photo|product))\z
+    }x
+    compress_station_response = lambda do |env, status, _headers, _body|
+      env['REQUEST_METHOD'] == 'GET' && status == 200 && station_json.match?(env['PATH_INFO'])
+    end
+    config.middleware.insert_before Rack::ETag, Rack::Deflater,
+                                    include: ['application/json'], sync: false,
+                                    if: compress_station_response
 
     # Configuration for the application, engines, and railties goes here.
     #
