@@ -1,0 +1,24 @@
+{
+  "fr": {
+    "messages": {
+      "Waves": "Vagues",
+      "Nearby CANDHIS buoy": "Bouée CANDHIS à proximité",
+      "Offshore wave observations from a separate instrument.": "Observations des vagues au large par un instrument distinct.",
+      "Open Licence 2.0": "Licence Ouverte 2.0",
+      "View observations at CANDHIS": "Voir les observations sur CANDHIS",
+      "Loading CANDHIS observations…": "Chargement des observations CANDHIS…",
+      "Live wave charts are awaiting CANDHIS access.": "Les graphiques en direct sont en attente d’accès à CANDHIS.",
+      "No wave observations are available for the past 48 hours.": "Aucune observation de vagues pour les dernières 48 heures.",
+      "Latest buoy observation: {0} · Preliminary{1}": "Dernière observation de la bouée : {0} · Provisoire{1}",
+      "Wave refresh failed. Check the timestamp on the previous observations.": "L’actualisation des vagues a échoué. Vérifiez l’heure des observations précédentes.",
+      "Retry buoy data": "Réessayer les données de la bouée",
+      "Maximum wave height": "Hauteur maximale des vagues",
+      "Significant wave period": "Période moyenne des plus hautes vagues",
+      "Direction at spectral peak": "Direction au pic spectral",
+      "CANDHIS {0} · Past {1} hours": "CANDHIS {0} · Dernières {1} heures",
+      "Wave heights": "Hauteurs des vagues",
+      "CANDHIS wave observations are temporarily unavailable.": "Les observations de vagues de CANDHIS sont temporairement indisponibles.",
+      "CANDHIS has reached its request limit. Please try again later.": "Le quota de requêtes CANDHIS est atteint. Réessayez plus tard."
+    }
+  }
+}
